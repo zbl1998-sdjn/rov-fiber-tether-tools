@@ -1,0 +1,90 @@
+# Calculators for robots on a fiber tether
+
+Six planning tools for ROVs, pipe crawlers and ground robots that trail a thin optical fiber. No dependencies, MIT license.
+
+**[Open them in your browser](https://zbl1998-sdjn.github.io/rov-fiber-tether-tools/)**, or download `index.html` and use it offline.
+
+| Tool | Question it answers |
+| --- | --- |
+| `fiber-order` | How much fiber and how many spools does the job need, with detours, way back and spares? |
+| `route-pull` | How hard does a dragged cable pull at the vehicle after bends, climbs and flow, and where does it stop? |
+| `signal-match` | Which transceiver pair carries these cameras, sonars, LiDARs and control signals? |
+| `battery-range` | Does the battery last there and back? |
+| `link-fault` | No picture or no link: what is the likely cause, and which test proves it? |
+| `reading-check` | Is this OTDR or power meter reading normal, or is it a dirty plug, a bend or a break? |
+
+Made by [OPTYRON](https://www.fiberopticlinks.com/), a supplier of fiber spools and transceivers. The results name our parts. The formulas work for any brand, and you can enter your own cable, vehicle and fiber.
+
+## Use it
+
+Node.js 20.11 or newer.
+
+```bash
+node cli.mjs                                        # list of tools
+node cli.mjs battery-range --help                   # all values of one tool
+node cli.mjs battery-range vehicle=husky routeKm=3
+node cli.mjs route-pull route=pipe cable=cat5e puller=jackal bends=6 --json
+```
+
+```js
+import { calculate } from "./index.mjs";
+
+const { headline, data } = calculate("battery-range", { vehicle: "scout", ground: "gravel", routeKm: 3 });
+```
+
+A wrong name or a value outside the limits throws an error. Nothing is guessed silently.
+
+## Formulas
+
+**Dragged cable.** Cable pulling equation: a straight leg adds `w · L · (μ · cos α + sin α)`, a bend multiplies the pull by `e^(μθ)`. In water, skin drag `½ · ρ · 0.02 · π · d · v²` per meter comes on top, and the weight is the weight in water. With the bends spread evenly this gives `T(L) = (a/b) · (e^(bL) − 1)`. The tool also shows the pull if all bends come at the end.
+
+**Battery.** By vehicle, in this order of trust:
+
+1. run time published by the maker (low end if the maker gives a span),
+2. distance published by the maker, plus extra for load, soft ground and slope,
+3. one measured point for thrusters, then the cube of the speed,
+4. weight × rolling resistance and slope, with 50% drive efficiency,
+5. your own measured power.
+
+**Light budget.** Fiber, plugs, splices and a small bend allowance, with 0.75 dB per plug pair and 0.3 dB per splice (ANSI/TIA-568.3 limits) for the cautious case.
+
+**Loss readings.** The limit is fiber limit × length + plugs + splices. A bend costs more at 1550 nm than at 1310 nm, so the gap between both readings separates a bend from a dirty plug.
+
+## How far you can trust it
+
+These are planning estimates. The tests compare them with published numbers:
+
+| Check | Published | This code |
+| --- | --- | --- |
+| [Cable pull through three 90° bends, 750 ft](https://www.ecmweb.com/content/article/20896918/simple-calculations-for-cable-pulling) | 8,007 lb | within 1% |
+| [BlueROV2, light use, 231 Wh battery](https://bluerobotics.com/store/rov/bluerov2/) | about 4 h | 3.6 h |
+| [Clearpath Jackal, basic use](https://clearpathrobotics.com/jackal-small-unmanned-ground-vehicle/), 270 Wh | 4 h | within 10%, on gravel at 1 m/s with 40 W on board |
+| [Velodyne VLP-16](https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf) network load | 940,467 bytes/s | 8 Mbit/s, rounded up |
+
+What is a planning value and not a measurement:
+
+- friction of 0.35 (wet or lubricated) and 0.50 (dry floor), and 0.02 for skin drag along a cable,
+- the pull of a ground robot (half of its weight),
+- the speed that is filled in for each vehicle,
+- the 380 W of a BlueROV2 at full speed, which [an owner measured](https://discuss.bluerobotics.com/t/surface-power-supply-evolution/18837).
+
+Every vehicle, cable and sensor figure sits in [`src/field/traits.mjs`](src/field/traits.mjs) with its source. We read the sources in December 2026. We have no business link with these makers.
+
+## Two loss limits for the same fiber
+
+You will see 0.21 and 0.25 dB/km at 1550 nm. Both are right: 0.21 is the data sheet limit of the bare G.657A2 fiber, 0.25 is the limit for the finished wound spool. [`data/loss-measurements.csv`](data/loss-measurements.csv) holds three readings of real reels, with where each one comes from.
+
+## Add your vehicle
+
+Add one row to `VEHICLES` in `src/field/traits.mjs` with a link to the data sheet, then run the tests. Issues and pull requests with measured numbers are welcome, above all when a result here is wrong.
+
+```bash
+node --test
+```
+
+## Related
+
+- [Link budget calculator](https://www.fiberopticlinks.com/tools/optical-link-budget-calculator/) and [tether weight calculator](https://www.fiberopticlinks.com/tools/subsea-buoyancy-weight-calculator/) on our website
+- [Measured fiber loss and data sheets](https://www.fiberopticlinks.com/engineering/otdr-field-verification/)
+
+For civilian work only. MIT license, see [LICENSE](LICENSE).

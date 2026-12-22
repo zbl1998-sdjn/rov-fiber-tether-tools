@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculators for robots on a fiber tether</title>
+<meta name="description" content="Fiber length, cable drag around bends, transceiver matching, battery range, link faults and loss readings for ROVs, crawlers and ground robots.">
+<base href="https://www.fiberopticlinks.com/">
+<style>
+  :root{color-scheme:light;--ink:#0b192c;--mut:#52606d;--line:#d9e0e6;--soft:#f5f7f9;--amber:#d97706}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+  main,header,footer{width:min(1100px,100% - 2rem);margin-inline:auto}
+  header{padding-block:2rem 1rem}h1{margin:0 0 .4rem;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15}
+  nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem}
+  nav a{padding:.45rem .8rem;border:1px solid var(--line);border-radius:6px;color:inherit;text-decoration:none;font-weight:600}
+  section{padding-block:1.6rem;border-block-start:1px solid var(--line)}
+  h2{margin:0;font-size:1.4rem}section>p{margin:.2rem 0 1rem;color:var(--mut)}
+  .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+  @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+  .ft-grid{display:flex;flex-wrap:wrap;gap:.8rem 1rem;align-items:end}
+  .ft-grid>label{flex:1 1 13rem;min-width:0;display:grid;gap:.25rem;font-size:.88rem;font-weight:600}
+  [hidden]{display:none!important}
+  select,input{width:100%;min-height:42px;padding:.45rem .7rem;border:1px solid #9aa7b2;border-radius:6px;font:inherit;font-weight:400;background:#fff;color:inherit}
+  details{margin-block-start:1rem}summary{cursor:pointer;font-weight:600;margin-block-end:.7rem}
+  aside{padding:1.1rem;background:var(--soft);border-top:3px solid var(--amber);border-radius:6px}
+  aside[data-tone=good]{border-color:#15803d}aside[data-tone=bad]{border-color:#b91c1c}
+  .ft-head{margin:0 0 .7rem;font-size:1.2rem}.ft-lead{font-weight:600}
+  .kpis,.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
+  .kpi{padding:.6rem .7rem;background:#fff;border:1px solid var(--line);border-radius:6px;display:grid}
+  .kpi-label,.small,.note{font-size:.84rem;color:var(--mut)}
+  .btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-block-start:1rem}
+  .btns>*{padding:.6rem .9rem;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;font:600 .92rem system-ui;text-decoration:none;cursor:pointer}
+  .btns .cta{background:#f59e0b;border-color:#f59e0b}
+  .table-wrap{overflow-x:auto;margin-block-start:1rem}table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{text-align:left;vertical-align:top;padding:.5rem .6rem;border-block-end:1px solid var(--line)}
+  footer{padding-block:1.4rem 3rem;color:var(--mut);font-size:.9rem}a{color:#0b5c8a}
+</style>
+</head>
+<body>
+<header><h1>Calculators for robots on a fiber tether</h1>
+<div>For ROVs, pipe crawlers and ground robots. Free, MIT license. Made by OPTYRON; the results name our spools and transceivers, the formulas work for any brand.</div>
+<nav><a href="#fiber-order" data-jump="fiber-order">How much fiber should you order?</a><a href="#route-pull" data-jump="route-pull">Drag a cable, or let the fiber pay out?</a><a href="#signal-match" data-jump="signal-match">Which transceiver pair fits your signals?</a><a href="#battery-range" data-jump="battery-range">Will the battery last there and back?</a><a href="#link-fault" data-jump="link-fault">No picture or no link? Find the fault</a><a href="#reading-check" data-jump="reading-check">Is your loss reading normal?</a></nav></header>
+<main>
+<section id="fiber-order" data-field-tool="fiber-order">
+  <h2>How much fiber should you order?</h2><p>Route, detours, way back and spares in one go. You get the spool and the number of pieces.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="place"><span>Where will it work?</span><select name="place"><option value="water" selected>Under water: ROV, flooded tunnel, penstock</option><option value="dry">Dry: tunnel, mine, tank or pipe</option><option value="hot">Dry and hot, up to +85 °C</option><option value="light">Dry, and every gram counts</option><option value="rough">Dry, with rough walls or sharp edges</option></select></label><label class="field-row" data-f="walls"><span>Walls and edges</span><select name="walls"><option value="smooth" selected>Smooth or open water</option><option value="rough">Old concrete, steel or rock</option></select></label><label class="field-row" data-f="routeKm"><span>Distance one way (km, or write miles)</span><input type="text" name="routeKm" value="3" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label><label class="field-row" data-f="extraM"><span>Shaft, depth and detours (m)</span><input type="number" inputmode="decimal" name="extraM" value="100" min="0" max="20000" step="any"></label><label class="field-row" data-f="trip"><span>Way back</span><select name="trip"><option value="oneway" selected>One way, or pulled back by a line</option><option value="return">Drives back and keeps laying fiber</option></select></label><label class="field-row" data-f="runs"><span>Number of runs</span><input type="number" inputmode="decimal" name="runs" value="1" min="1" max="10000" step="1"></label><label class="field-row" data-f="spares"><span>Spare spools</span><input type="number" inputmode="decimal" name="spares" value="1" min="0" max="10000" step="1"></label></div><details class="cp-more" open><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="reservePct"><span>Reserve (%)</span><input type="number" inputmode="decimal" name="reservePct" value="10" min="0" max="100" step="any"></label><label class="field-row" data-f="maxWeightG"><span>Heaviest spool you can carry (g), 0 = no limit</span><input type="number" inputmode="decimal" name="maxWeightG" value="0" min="0" max="50000" step="any"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="route-pull" data-field-tool="route-pull">
+  <h2>Drag a cable, or let the fiber pay out?</h2><p>Bends multiply the pull of a dragged cable. See how far your vehicle gets with it.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="route"><span>Route</span><select name="route"><option value="pipe">Dry pipe or duct</option><option value="floor">Dry tunnel, mine or tank floor</option><option value="water" selected>Flooded tunnel, pipe or penstock</option></select></label><label class="field-row" data-f="walls" hidden><span>Walls</span><select name="walls"><option value="smooth" selected>Smooth</option><option value="rough">Rough or sharp edges</option></select></label><label class="field-row" data-f="lengthKm"><span>Distance (km, or write miles)</span><input type="text" name="lengthKm" value="2" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label><label class="field-row" data-f="bends"><span>Number of bends</span><input type="number" inputmode="decimal" name="bends" value="4" min="0" max="500" step="1"></label><label class="field-row" data-f="angleDeg"><span>Angle of one bend (degrees)</span><input type="number" inputmode="decimal" name="angleDeg" value="45" min="0" max="180" step="any"></label><label class="field-row" data-f="climbDeg"><span>Climb on the way in (degrees), minus = down</span><input type="number" inputmode="decimal" name="climbDeg" value="0" min="-90" max="90" step="any"></label><label class="field-row" data-f="cable"><span>Cable you would drag</span><select name="cable"><option value="copper-76" selected>Copper ROV tether, 7.6 mm (Fathom)</option><option value="copper-40">Slim copper ROV tether, 4.0 mm (Fathom Slim)</option><option value="copper-65">Neutral ROV tether, 6.5 mm (Deep Trekker)</option><option value="fiber-27">Neutral fiber tether, 2.7 mm (Boxfish)</option><option value="cat5e">Cat 5e network cable, 4.8 mm</option><option value="coax">SDI coax RG-6, 7.0 mm</option><option value="power">Rubber power cable 3 × 2.5 mm², 14 mm</option><option value="aramid-65">Our 0.65 mm aramid fiber, dragged</option><option value="own">My own cable</option></select></label><label class="field-row" data-f="ownOdMm" hidden><span>Cable diameter (mm)</span><input type="number" inputmode="decimal" name="ownOdMm" value="6" min="0.1" max="60" step="any"></label><label class="field-row" data-f="ownGPerM" hidden><span>Cable weight in air (g per m)</span><input type="number" inputmode="decimal" name="ownGPerM" value="40" min="0.1" max="5000" step="any"></label><label class="field-row" data-f="puller"><span>Vehicle</span><select name="puller"><option value="bluerov2" selected>BlueROV2, 9 kgf forward</option><option value="m2max">CHASING M2 PRO MAX, 5.7 kgf forward</option><option value="scout-mini">AgileX Scout Mini, 26 kg</option><option value="jackal">Clearpath Jackal, 17 kg</option><option value="husky-a200">Clearpath Husky A200, 50 kg</option><option value="husky">Clearpath Husky A300, 80 kg</option><option value="scout">AgileX Scout 2.0, 68 kg</option><option value="hunter">AgileX Hunter 2.0, 70 kg</option><option value="bunker">AgileX Bunker or Bunker Pro, tracked, 150 kg</option><option value="warthog">Clearpath Warthog, 280 kg</option><option value="crawler">Pipe crawler of about 60 kg</option><option value="own">My own vehicle</option></select></label></div><details class="cp-more" open><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="pullN"><span>Pull of the vehicle (N)</span><input type="number" inputmode="decimal" name="pullN" value="88" min="1" max="100000" step="any"></label><label class="field-row" data-f="water"><span>Water</span><select name="water"><option value="fresh" selected>Fresh water</option><option value="sea">Sea water</option></select></label><label class="field-row" data-f="speedMs"><span>Speed (m/s)</span><input type="number" inputmode="decimal" name="speedMs" value="0.3" min="0" max="5" step="any"></label><label class="field-row" data-f="flowMs"><span>Flow against you (m/s), minus = with you</span><input type="number" inputmode="decimal" name="flowMs" value="0" min="-5" max="5" step="any"></label><label class="field-row" data-f="friction"><span>Friction on the wall</span><input type="number" inputmode="decimal" name="friction" value="0.35" min="0.05" max="1.5" step="any"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="signal-match" data-field-tool="signal-match">
+  <h2>Which transceiver pair fits your signals?</h2><p>Enter what goes in at the vehicle. Every pair is checked, with the reason if one does not fit.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="ipCams"><span>IP cameras</span><input type="number" inputmode="decimal" name="ipCams" value="1" min="0" max="50" step="1"></label><label class="field-row" data-f="camera"><span>Picture of each camera</span><select name="camera"><option value="hd" selected>1080p, 30 frames, H.264</option><option value="hd265">1080p, 30 frames, H.265</option><option value="hd60">1080p, 60 frames, H.264</option><option value="p720">720p, 30 frames, H.264</option><option value="p1440">1440p, 30 frames, H.264</option><option value="uhd">4K, 30 frames, H.264</option><option value="uhd265">4K, 30 frames, H.265</option><option value="own">I know the bit rate</option></select></label><label class="field-row" data-f="camMbps"><span>Bit rate per camera (Mbit/s)</span><input type="number" inputmode="decimal" name="camMbps" value="8" min="0" max="1000" step="any"></label><label class="field-row" data-f="sensor"><span>Sonar or LiDAR</span><select name="sensor"><option value="none" selected>None</option><option value="ping360">Scanning sonar, Ping360</option><option value="multibeam">Multibeam sonar, capped at 20 Mbit/s in its software</option><option value="mid360">LiDAR, Livox Mid-360</option><option value="vlp16">LiDAR, Velodyne VLP-16</option><option value="os132">LiDAR, Ouster OS1-32, low data rate</option><option value="os164">LiDAR, Ouster OS1-64, low data rate</option><option value="os164full">LiDAR, Ouster OS1-64, full data</option><option value="own">Another device, I know its rate</option></select></label><label class="field-row" data-f="dataMbps"><span>Its network data (Mbit/s)</span><input type="number" inputmode="decimal" name="dataMbps" value="0" min="0" max="10000" step="any"></label><label class="field-row" data-f="analogCams"><span>Analog cameras (CVBS)</span><input type="number" inputmode="decimal" name="analogCams" value="0" min="0" max="20" step="1"></label><label class="field-row" data-f="serial"><span>Control or sensor data</span><select name="serial"><option value="none" selected>None, or over the network</option><option value="sbus">SBUS or CRSF</option><option value="ttl">UART or TTL</option><option value="rs485">RS485 or Modbus RTU</option><option value="rs232">RS232</option></select></label><label class="field-row" data-f="video"><span>Other video</span><select name="video"><option value="none" selected>None</option><option value="ahd">AHD</option><option value="hdmi">HDMI</option><option value="sdi">SDI</option></select></label><label class="field-row" data-f="distanceKm"><span>Distance (km, or write miles)</span><input type="text" name="distanceKm" value="5" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label></div><details class="cp-more"><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="volts"><span>Supply on the vehicle (V)</span><input type="number" inputmode="decimal" name="volts" value="12" min="0" max="1000" step="any"></label><label class="field-row" data-f="maxBoardG"><span>Heaviest board (g), 0 = no limit</span><input type="number" inputmode="decimal" name="maxBoardG" value="0" min="0" max="5000" step="any"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="battery-range" data-field-tool="battery-range">
+  <h2>Will the battery last there and back?</h2><p>Fiber carries no power. Choose your vehicle, and its own numbers are filled in.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="vehicle"><span>Vehicle</span><select name="vehicle"><option value="bluerov2" selected>BlueROV2</option><option value="boxfish">Boxfish ROV (4–10 h)</option><option value="blueye-std">Blueye X3, standard battery (2 h)</option><option value="blueye-high">Blueye X3, high-capacity battery (5 h)</option><option value="m2pro">CHASING M2 PRO (up to 4 h)</option><option value="m2max">CHASING M2 PRO MAX (over 4 h)</option><option value="fifish">QYSEA FIFISH V6 EXPERT (1–4 h)</option><option value="dtg3">Deep Trekker DTG3 (up to 8 h)</option><option value="pivot">Deep Trekker PIVOT (up to 3 h)</option><option value="revolution">Deep Trekker REVOLUTION (up to 6 h)</option><option value="dt320">Deep Trekker DT320 pipe crawler (up to 5 h)</option><option value="dt640">Deep Trekker DT640 crawler (up to 8 h)</option><option value="jackal">Clearpath Jackal (4 h)</option><option value="husky-a200">Clearpath Husky A200 (3 h)</option><option value="husky">Clearpath Husky A300, standard battery (4 h)</option><option value="warthog">Clearpath Warthog, lead-acid battery (2.5 h)</option><option value="scout-mini">AgileX Scout Mini (10 km)</option><option value="scout">AgileX Scout 2.0, 30 Ah (15 km)</option><option value="hunter">AgileX Hunter 2.0, 30 Ah (22 km)</option><option value="bunker">AgileX Bunker, tracked, 30 Ah (2 h)</option><option value="bunker-pro">AgileX Bunker Pro, tracked (3 h)</option><option value="spot">Boston Dynamics Spot (1.5 h)</option><option value="unitree-b2">Unitree B2 with 20 kg load (over 4 h)</option><option value="unitree-go2">Unitree Go2, standard battery (1–2 h)</option><option value="own-hours">Another robot, I know its run time</option><option value="own-rov-hours">Another ROV, I know its run time</option><option value="own-rov">Another ROV, I know its power</option><option value="wheels">Another wheeled robot, from its weight</option><option value="tracks">Tracked robot or pipe crawler, I know its power</option></select></label><label class="field-row" data-f="routeKm"><span>Distance one way (km, or write miles)</span><input type="text" name="routeKm" value="2" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label><label class="field-row" data-f="comeBack"><span>Way back</span><select name="comeBack"><option value="drive" selected>Drives back</option><option value="line">Pulled back by a line, or collected</option></select></label><label class="field-row" data-f="runHours" hidden><span>Run time of the vehicle (h)</span><input type="number" inputmode="decimal" name="runHours" value="4" min="0.1" max="200" step="any"></label><label class="field-row" data-f="batteryWh"><span>Battery (Wh = volts × amp-hours)</span><input type="number" inputmode="decimal" name="batteryWh" value="266" min="1" max="1000000" step="any"></label><label class="field-row" data-f="speedMs"><span>Speed, through the water or on the ground (m/s)</span><input type="number" inputmode="decimal" name="speedMs" value="0.5" min="0.01" max="10" step="any"></label><label class="field-row" data-f="currentMs"><span>Water current against you (m/s)</span><input type="number" inputmode="decimal" name="currentMs" value="0" min="0" max="5" step="any"></label><label class="field-row" data-f="massKg" hidden><span>Weight of the robot with its load (kg)</span><input type="number" inputmode="decimal" name="massKg" value="40" min="0.5" max="20000" step="any"></label><label class="field-row" data-f="ground" hidden><span>Ground</span><select name="ground"><option value="hard">Concrete or asphalt</option><option value="gravel" selected>Gravel, worn or medium-hard soil</option><option value="sand">Loose sand</option></select></label><label class="field-row" data-f="slopePct" hidden><span>Slope on the way in (%), minus = down</span><input type="number" inputmode="decimal" name="slopePct" value="0" min="-60" max="60" step="any"></label><label class="field-row" data-f="driveW" hidden><span>Drive power you measured (W)</span><input type="number" inputmode="decimal" name="driveW" value="150" min="1" max="100000" step="any"></label></div><details class="cp-more" open><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="knownW"><span>Power at full speed (W)</span><input type="number" inputmode="decimal" name="knownW" value="380" min="1" max="100000" step="any"></label><label class="field-row" data-f="knownMs"><span>Full speed (m/s)</span><input type="number" inputmode="decimal" name="knownMs" value="1.5" min="0.1" max="10" step="any"></label><label class="field-row" data-f="onboardW"><span>Lights, camera, computer (W)</span><input type="number" inputmode="decimal" name="onboardW" value="50" min="0" max="100000" step="any"></label><label class="field-row" data-f="workMin"><span>Work at the far end (minutes)</span><input type="number" inputmode="decimal" name="workMin" value="15" min="0" max="2880" step="any"></label><label class="field-row" data-f="cold"><span>Battery temperature</span><select name="cold"><option value="warm" selected>Warm, or inside a warm hull</option><option value="zero">Around 0 °C (70% left)</option><option value="frost">Frost, −18 °C (50% left)</option></select></label><label class="field-row" data-f="keepPct"><span>Battery to keep in reserve (%)</span><input type="number" inputmode="decimal" name="keepPct" value="25" min="0" max="90" step="any"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="link-fault" data-field-tool="link-fault">
+  <h2>No picture or no link? Find the fault</h2><p>Answer what you see on the units. You get the likely cause and one test that proves it.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="unit"><span>Your units</span><select name="unit"><option value="standard" selected>OPTYRON standard pair (OPYR-T-B and T-A)</option><option value="mini">OPTYRON smallest pair (OPYR-T-MINIB and MINIA)</option><option value="long">OPTYRON long-range pair (OPYR-T-HD80)</option><option value="converter">Media converters of another brand</option><option value="sfp">SFP modules in a switch or converter</option></select></label><label class="field-row" data-f="power"><span>Power lights</span><select name="power"><option value="both" selected>On at both ends</option><option value="one">On at one end only</option><option value="none">Off at both ends</option></select></label><label class="field-row" data-f="link"><span>Link light (SYC, FX or LINK)</span><select name="link"><option value="off" selected>Off</option><option value="drops">Goes on and off</option><option value="on">On all the time</option></select></label><label class="field-row" data-f="problem"><span>What does not work?</span><select name="problem"><option value="all" selected>Everything stops</option><option value="picture">No picture</option><option value="quality">Picture freezes or breaks up</option><option value="control">No control</option><option value="data">Network data or program</option></select></label><label class="field-row" data-f="when"><span>When does it happen?</span><select name="when"><option value="always" selected>Always</option><option value="moving">When the vehicle or the fiber moves</option><option value="water">Only under water</option><option value="load">When motors or lights start</option><option value="minutes">After some minutes</option><option value="cameras">Since we added a camera</option><option value="shortcord">On the bench with a short cord</option></select></label><label class="field-row" data-f="cord"><span>Test with a short cord and attenuator</span><select name="cord"><option value="untried" selected>Not tried yet</option><option value="works">Works</option><option value="fails">Does not work either</option></select></label></div></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="reading-check" data-field-tool="reading-check">
+  <h2>Is your loss reading normal?</h2><p>Check a new spool on the day it arrives, or a fiber that went through a job.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="fiber"><span>Fiber</span><select name="fiber"><option value="U" selected>Series U underwater cable</option><option value="R">Series R black spool</option><option value="L">Series L light black spool</option><option value="A">Series A gray spool</option><option value="RAW">Bare G.657A2 on a reel</option><option value="G652D">G.652D cable, another maker</option><option value="TIAOUT">Single-mode outdoor cable, TIA limit</option><option value="TIAIN">Single-mode indoor cable, TIA limit</option><option value="OWN">Another fiber, my own limits</option></select></label><label class="field-row" data-f="own1310" hidden><span>Limit at 1310 nm (dB/km)</span><input type="number" inputmode="decimal" name="own1310" value="0.4" min="0.1" max="5" step="any"></label><label class="field-row" data-f="own1550" hidden><span>Limit at 1550 nm (dB/km)</span><input type="number" inputmode="decimal" name="own1550" value="0.3" min="0.1" max="5" step="any"></label><label class="field-row" data-f="method"><span>Measured with</span><select name="method"><option value="otdr" selected>OTDR</option><option value="loss">Loss tester, result in dB</option><option value="meter">Light source and power meter, in dBm</option></select></label><label class="field-row" data-f="waves"><span>Wavelength</span><select name="waves"><option value="both" selected>1310 and 1550 nm</option><option value="1310">1310 nm only</option><option value="1550">1550 nm only</option></select></label><label class="field-row" data-f="lengthKm"><span>Fiber length (km, or write miles)</span><input type="text" name="lengthKm" value="10" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label><label class="field-row" data-f="loss1310"><span>Total loss at 1310 nm (dB)</span><input type="number" inputmode="decimal" name="loss1310" value="3.9" min="0" max="100" step="any"></label><label class="field-row" data-f="loss1550"><span>Total loss at 1550 nm (dB)</span><input type="number" inputmode="decimal" name="loss1550" value="2.4" min="0" max="100" step="any"></label><label class="field-row" data-f="sent1310" hidden><span>Reference at 1310 nm (dBm)</span><input type="number" inputmode="decimal" name="sent1310" value="-5" min="-70" max="30" step="any"></label><label class="field-row" data-f="got1310" hidden><span>Received at 1310 nm (dBm)</span><input type="number" inputmode="decimal" name="got1310" value="-8.9" min="-100" max="30" step="any"></label><label class="field-row" data-f="sent1550" hidden><span>Reference at 1550 nm (dBm)</span><input type="number" inputmode="decimal" name="sent1550" value="-5" min="-70" max="30" step="any"></label><label class="field-row" data-f="got1550" hidden><span>Received at 1550 nm (dBm)</span><input type="number" inputmode="decimal" name="got1550" value="-7.4" min="-100" max="30" step="any"></label></div><details class="cp-more" open><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="seenKm"><span>End of the fiber in the OTDR (km), 0 = not noted</span><input type="number" inputmode="decimal" name="seenKm" value="0" min="0" max="200" step="any"></label><label class="field-row" data-f="connectors"><span>Plug pairs in the measurement</span><input type="number" inputmode="decimal" name="connectors" value="1" min="0" max="20" step="1"></label><label class="field-row" data-f="splices"><span>Splices</span><input type="number" inputmode="decimal" name="splices" value="0" min="0" max="100" step="1"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+</main>
+<footer>Planning estimates, not a guarantee. Civilian use only. We have no business link with the makers of the vehicles, cables and sensors named here. <a href="https://github.com/zbl1998-sdjn/rov-fiber-tether-tools">Source, formulas and tests</a></footer>
+<script>
+const m3 = (() => {
+/**
+ * Pure engineering calculation functions shared by browser calculators and Node unit tests.
+ */
+
+const LINK_PRESETS = {
+  typical: {
+    label: "Typical Bench / Field (OTDR + Low-Loss Connectors)",
+    rate1310: 0.336,
+    rate1550: 0.19,
+    connDb: 0.3,
+    spliceDb: 0.05,
+    bulkheadDb: 0.5,
+    forjDb: 1.5,
+    bend1550Db: 0.5,
+    bend1310Db: 0.25,
+  },
+  worst: {
+    label: "Conservative limits (ANSI/TIA-568.3 component ceilings 0.75 / 0.30 dB + factory fiber limit 0.35 / 0.25 dB/km)",
+    rate1310: 0.35,
+    rate1550: 0.25,
+    connDb: 0.75,
+    spliceDb: 0.3,
+    bulkheadDb: 0.75,
+    forjDb: 2.0,
+    bend1550Db: 0.5,
+    bend1310Db: 0.25,
+  },
+};
+
+/** Group index of G.657A2 at 1550 nm, from the fiber data sheet. */
+const GROUP_INDEX_1550 = 1.4688;
+
+const positive = (v) => (v !== undefined && v !== "" && Number(v) > 0 ? Number(v) : undefined);
+
+function calculateLinkBudget({
+  distanceKm,
+  connectors = 3,
+  splices = 2,
+  bulkheads = 0,
+  forj = 0,
+  budgetDb = 18,
+  txPowerDbm,
+  rxSensitivityDbm,
+  rxOverloadDbm,
+  profile,
+  preset,
+  forjLossDb,
+  bulkheadLossDb,
+  bendAllowanceDb,
+  connectorLossDb,
+  spliceLossDb,
+  rate1310: ownRate1310,
+  rate1550: ownRate1550,
+  extraLossDb = 0,
+  marginTargetDb = 3,
+}) {
+  const resolvedPreset = preset === "worst" || (!preset && profile === "spec") ? "worst" : "typical";
+  const p = LINK_PRESETS[resolvedPreset];
+
+  const dist = Math.max(0.1, Number(distanceKm) || 1);
+  const connCount = Math.max(0, Number(connectors) || 0);
+  const spliceCount = Math.max(0, Number(splices) || 0);
+  const bhCount = Math.max(0, Number(bulkheads) || 0);
+  const forjCount = Math.max(0, Number(forj) || 0);
+  const bhUnit = bulkheadLossDb !== undefined ? Math.max(0, Number(bulkheadLossDb) || 0) : p.bulkheadDb;
+  const forjUnit = forjLossDb !== undefined ? Math.max(0, Number(forjLossDb) || 0) : p.forjDb;
+  const bend1550 = bendAllowanceDb !== undefined ? Math.max(0, Number(bendAllowanceDb) || 0) : p.bend1550Db;
+  const bend1310 = Number((bend1550 * 0.5).toFixed(2));
+  const rate1310 = positive(ownRate1310) ?? (profile === "otdr" ? 0.336 : profile === "spec" ? 0.35 : p.rate1310);
+  const rate1550 = positive(ownRate1550) ?? (profile === "otdr" ? 0.19 : profile === "spec" ? 0.25 : p.rate1550);
+  const extraLoss = Math.max(0, Number(extraLossDb) || 0);
+
+  const hasTxRx = Number.isFinite(Number(txPowerDbm)) && txPowerDbm !== "" && txPowerDbm !== null &&
+    Number.isFinite(Number(rxSensitivityDbm)) && rxSensitivityDbm !== "" && rxSensitivityDbm !== null;
+  const effectiveBudget = hasTxRx ? Number((Number(txPowerDbm) - Number(rxSensitivityDbm)).toFixed(2)) : Number(budgetDb);
+
+  // Legacy explicit profile ("otdr" | "spec") without new physical terms omits bend/bulkhead/forj unless >0
+  const useBend = preset !== undefined || bhCount > 0 || forjCount > 0 || bendAllowanceDb !== undefined;
+  const b13 = useBend ? bend1310 : 0;
+  const b15 = useBend ? bend1550 : 0;
+  const cUnit = connectorLossDb !== undefined ? Math.max(0, Number(connectorLossDb) || 0) : profile === "spec" && !preset ? 0.3 : profile === "otdr" && !preset ? 0.3 : p.connDb;
+  const sUnit = spliceLossDb !== undefined ? Math.max(0, Number(spliceLossDb) || 0) : profile === "spec" && !preset ? 0.05 : profile === "otdr" && !preset ? 0.05 : p.spliceDb;
+
+  const fiber1310 = Number((dist * rate1310).toFixed(2));
+  const fiber1550 = Number((dist * rate1550).toFixed(2));
+  const connLoss = Number((connCount * cUnit).toFixed(2));
+  const spliceLoss = Number((spliceCount * sUnit).toFixed(2));
+  const bhLoss = Number((bhCount * bhUnit).toFixed(2));
+  const forjLoss = Number((forjCount * forjUnit).toFixed(2));
+
+  const loss1310 = Number((fiber1310 + connLoss + spliceLoss + bhLoss + forjLoss + extraLoss + b13).toFixed(2));
+  const loss1550 = Number((fiber1550 + connLoss + spliceLoss + bhLoss + forjLoss + extraLoss + b15).toFixed(2));
+  const margin1310 = Number((effectiveBudget - loss1310).toFixed(2));
+  const margin1550 = Number((effectiveBudget - loss1550).toFixed(2));
+  const target = Math.max(0, Number(marginTargetDb) || 0);
+
+  let overloadWarning = false;
+  let overloadMessage = "";
+  const hasOverload = Number.isFinite(Number(rxOverloadDbm)) && rxOverloadDbm !== "" && rxOverloadDbm !== null &&
+    Number.isFinite(Number(txPowerDbm)) && txPowerDbm !== "" && txPowerDbm !== null;
+  if (hasOverload) {
+    const minLoss = Math.min(loss1310, loss1550);
+    const estRxMax = Number((Number(txPowerDbm) - minLoss).toFixed(2));
+    if (estRxMax > Number(rxOverloadDbm)) {
+      overloadWarning = true;
+      overloadMessage = `Too much light for the receiver (about ${estRxMax} dBm, limit ${Number(rxOverloadDbm)} dBm). Add an attenuator or use short-range optics.`;
+    }
+  }
+
+  let status = "PASS";
+  if (margin1550 < 0 || margin1310 < 0) status = "EXCEEDS_STANDARD_BUDGET";
+  else if (margin1310 < target || margin1550 < target) status = "LOW_MARGIN";
+
+  // Longest fiber that still keeps the safety margin, with every other part unchanged
+  const reach = (loss, fiber, rate) => Math.max(0, Math.floor(((effectiveBudget - target - (loss - fiber)) / rate) * 10) / 10);
+  const maxReach1310Km = reach(loss1310, fiber1310, rate1310);
+  const maxReach1550Km = reach(loss1550, fiber1550, rate1550);
+
+  return {
+    distanceKm: dist,
+    maxReach1310Km,
+    maxReach1550Km,
+    maxReachKm: Math.min(maxReach1310Km, maxReach1550Km),
+    delayUs: Number(((dist * GROUP_INDEX_1550) / 0.299792458).toFixed(1)),
+    preset: resolvedPreset,
+    budgetDb: effectiveBudget,
+    marginTargetDb: target,
+    loss1310,
+    loss1550,
+    margin1310,
+    margin1550,
+    status,
+    overloadWarning,
+    overloadMessage,
+    assumptions: {
+      rate1310,
+      rate1550,
+      connectorDb: cUnit,
+      spliceDb: sUnit,
+      bulkheadDb: bhUnit,
+      forjDb: forjUnit,
+      bend1310Db: b13,
+      bend1550Db: b15,
+      source: resolvedPreset === "worst" ? "calculated-conservative-limits" : "calculated-from-otdr-typical-attenuation",
+    },
+    breakdown: {
+      fiber1310,
+      fiber1550,
+      connectors: connLoss,
+      splices: spliceLoss,
+      bulkheads: bhLoss,
+      forj: forjLoss,
+      extra: extraLoss,
+      bend1310: b13,
+      bend1550: b15,
+    },
+  };
+}
+
+const SERIES_U_CABLES = {
+  "0.50": { odMm: 0.5, gPerKm: 248, cableDensity: 1.25, tensile: "> 150 N", tensileN: 150 },
+  "0.65": { odMm: 0.65, gPerKm: 430, cableDensity: 1.3, tensile: "> 200 N", tensileN: 200 },
+};
+
+/** Buyer's own cable: density follows from its diameter and mass per km. */
+function ownCable(odMm, gPerKm) {
+  const od = Math.max(0.1, Number(odMm) || 1);
+  const mass = Math.max(1, Number(gPerKm) || 1000);
+  return { odMm: od, gPerKm: mass, cableDensity: Number((mass / (Math.PI * (od / 2) ** 2 * 1000)).toFixed(3)), tensile: "See its data sheet", tensileN: 0 };
+}
+
+function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterDensity = 1.025, copperOdMm = 7.6, customOdMm, customGPerKm }) {
+  const cable = variant === "custom" ? ownCable(customOdMm, customGPerKm) : SERIES_U_CABLES[String(variant)] ?? SERIES_U_CABLES["0.50"];
+  const { odMm, gPerKm, cableDensity, tensile, tensileN } = cable;
+
+  const dist = Math.max(0.1, Number(lengthKm) || 1);
+  const wDens = Number(waterDensity) || 1.025;
+  const airKg = Number(((gPerKm * dist) / 1000).toFixed(3));
+  const wetKg = Number((airKg * (1 - wDens / cableDensity)).toFixed(3));
+  const refCopper = Math.max(odMm, Number(copperOdMm) || 7.6);
+  const widthReductionPct = Number((((refCopper - odMm) / refCopper) * 100).toFixed(1));
+
+  return {
+    odMm,
+    gPerKm,
+    cableDensity,
+    tensile,
+    tensileN,
+    airKg,
+    wetKg,
+    widthReductionPct,
+    buoyancyState: variant === "custom" ? (wetKg > 0 ? "Your cable sinks in this water" : "Your cable floats in this water") : wetKg > 0 ? "The cable sinks slowly" : "The cable floats",
+  };
+}
+return { LINK_PRESETS, calculateLinkBudget, calculateSubseaBuoyancy };
+})();
+const m5 = (() => {
+/**
+ * Reads numbers the way buyers around the world write them, and shows metric values in US units.
+ * Pure: used by the forms, the calculators, the server and the tests.
+ */
+const KM_PER_UNIT = [
+  [/^k/i, 1],
+  [/^mi/i, 1.609344],
+  [/^(ft|feet|foot|')/i, 0.0003048],
+  [/^(yd|yard)/i, 0.0009144],
+  [/^m/i, 0.001],
+];
+
+/** "7,5" and "7.5" are the same number. "8,000 ft" is eight thousand: only small units have thousands. */
+function readNumber(raw, thousands) {
+  const s = raw.replace(/\s/g, "");
+  const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
+  if (last < 0) return Number(s);
+  const mixed = s.includes(",") && s.includes(".");
+  if (!mixed && thousands && /^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ""));
+  return Number(`${s.slice(0, last).replace(/[.,]/g, "")}.${s.slice(last + 1)}`);
+}
+
+/** Length in km. A number without a unit is km. NaN when it cannot be read. */
+function toKm(text) {
+  const m = String(text ?? "").trim().match(/^([\d.,\s]*\d)\s*([a-z']*)/i);
+  if (!m) return NaN;
+  const factor = m[2] ? KM_PER_UNIT.find(([re]) => re.test(m[2]))?.[1] : 1;
+  return factor ? Number((readNumber(m[1], factor < 0.01) * factor).toFixed(3)) : NaN;
+}
+
+/** "1.25 miles" -> "2.012 km". Empty when the buyer wrote km already or nothing readable. */
+function kmNote(text) {
+  const written = String(text ?? "");
+  const km = toKm(written);
+  return Number.isFinite(km) && /[a-z']/i.test(written) && !/k(m|ilo)/i.test(written) ? `${km} km` : "";
+}
+
+const miles = (km) => `${Number((km / 1.609344).toFixed(1))} miles`;
+const pounds = (g) => `${Number((g / 453.59237).toFixed(1))} lb`;
+const inches = (mm) => Number((mm / 25.4).toFixed(1));
+return { toKm, kmNote, miles, pounds, inches };
+})();
+const m4 = (() => {
+/**
+ * Common ground of the field tools. A tool is one plain object: fields, presets and a pure run() function.
+ * The web page, the in-chat form and the assistant tools are all made from that object.
+ */
+const { toKm } = m5;
+
+const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
+const thousands = (v) => Number(v).toLocaleString("en-US");
+const newtons = (n) => (n >= 9.95 ? `${thousands(Math.round(n))} N (${round(n / 9.80665, n < 98 ? 1 : 0)} kgf)` : `${round(n, 1)} N`);
+/** Rows of a trait table as select options. */
+const optionsOf = (table) => Object.entries(table).map(([id, row]) => [id, row.name]);
+
+const isShown = (field, values) => Object.entries(field.show ?? {}).every(([id, allowed]) => allowed.includes(values[id]));
+const shownFields = (tool, values) => tool.fields.filter((f) => isShown(f, values));
+
+/** Values that a choice brings along, e.g. the battery of a vehicle type. */
+const presetFor = (tool, id, value) => tool.presets?.[id]?.[value] ?? {};
+
+const asNumber = (field, raw) => (field.type === "length" ? toKm(raw) : Number(raw));
+
+/** One value, made safe: an option from the list, or a number inside the limits. undefined when unusable. */
+function readValue(field, raw) {
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  if (field.options) return field.options.some(([v]) => v === String(raw)) ? String(raw) : undefined;
+  const n = asNumber(field, raw);
+  if (!Number.isFinite(n)) return undefined;
+  const inside = Math.min(field.max ?? Infinity, Math.max(field.min ?? 0, n));
+  return field.step === 1 ? Math.round(inside) : inside;
+}
+
+/** Complete, valid input from anything: a form, a link or an assistant. Order: given value, preset, starting value. */
+function readInput(tool, given = {}) {
+  const values = {};
+  for (const f of tool.fields) values[f.id] = readValue(f, given[f.id]) ?? f.value;
+  for (const [id, table] of Object.entries(tool.presets ?? {})) {
+    for (const [target, preset] of Object.entries(table[values[id]] ?? {})) {
+      const field = tool.fields.find((f) => f.id === target);
+      if (readValue(field, given[target]) === undefined) values[target] = preset;
+    }
+  }
+  return values;
+}
+
+/** Names of given values that could not be used, so an assistant can correct itself instead of getting a silent default. */
+function rejected(tool, given = {}) {
+  return Object.keys(given).filter((id) => {
+    const field = tool.fields.find((f) => f.id === id);
+    if (!field) return true;
+    const value = readValue(field, given[id]);
+    return value === undefined || (!field.options && value !== (field.step === 1 ? Math.round(asNumber(field, given[id])) : asNumber(field, given[id])));
+  });
+}
+
+const runTool = (tool, given) => {
+  const input = readInput(tool, given);
+  return { input, ...tool.run(input) };
+};
+
+/** Link to the quote form. Empty values are left out. */
+function quoteHref(values) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+  return `/quote/?${qs}`;
+}
+return { round, thousands, newtons, optionsOf, shownFields, presetFor, readValue, readInput, rejected, runTool, quoteHref };
+})();
+const m7 = (() => {
+/** Catalog sizes used by the set recommender and the fit finder. Dimensions are the published maximums. */
+const SERIES_A_TABLE = [
+  { km: 2, sku: "OPYR-A02", model: "2 km Core", weightG: 300, odMm: 82, lengthMm: 210, note: "0.25 mm G.657A2" },
+  { km: 3, sku: "OPYR-A03-AR", model: "3 km Aramid", weightG: 600, odMm: 75, lengthMm: 205, note: "Aramid-reinforced Black ABS" },
+  { km: 5, sku: "OPYR-A05", model: "5 km Core", weightG: 660, odMm: 108, lengthMm: 301, note: "0.25 mm G.657A2" },
+  { km: 10, sku: "OPYR-A10", model: "10 km Core", weightG: 1000, odMm: 108, lengthMm: 301, note: "0.25 mm G.657A2" },
+  { km: 15, sku: "OPYR-A15", model: "15 km Core", weightG: 1420, odMm: 140, lengthMm: 323, note: "0.25 mm G.657A2" },
+  { km: 20, sku: "OPYR-A20", model: "20 km Core", weightG: 1700, odMm: 140, lengthMm: 323, note: "0.25 mm G.657A2" },
+  { km: 25, sku: "OPYR-A25", model: "25 km Core", weightG: 2200, odMm: 140, lengthMm: 380, note: "0.25 mm G.657A2" },
+  { km: 30, sku: "OPYR-A30", model: "30 km Core", weightG: 2400, odMm: 140, lengthMm: 380, note: "0.25 mm G.657A2" },
+  { km: 40, sku: "OPYR-A40", model: "40 km Core", weightG: 3000, odMm: 140, lengthMm: 440, note: "0.25 mm G.657A2" },
+  { km: 50, sku: "OPYR-A50", model: "50 km Core", weightG: 3860, odMm: 140, lengthMm: 476, note: "0.25 mm G.657A2" },
+  { km: 60, sku: "OPYR-A60", model: "60 km Core", weightG: 4750, odMm: 162, lengthMm: 487, note: "0.25 mm G.657A2" },
+];
+
+/** Black ABS shell, −40 to +85 °C. Same figures as data/spools.json. */
+const SERIES_R_TABLE = [
+  { km: 1, sku: "OPYR-R01", weightG: 250, odMm: 88, lengthMm: 120 },
+  { km: 2, sku: "OPYR-R02", weightG: 300, odMm: 88, lengthMm: 120 },
+  { km: 3, sku: "OPYR-R03", weightG: 540, odMm: 121, lengthMm: 246 },
+  { km: 5, sku: "OPYR-R05", weightG: 640, odMm: 121, lengthMm: 246 },
+  { km: 10, sku: "OPYR-R10", weightG: 1100, odMm: 121, lengthMm: 246 },
+  { km: 15, sku: "OPYR-R15", weightG: 1500, odMm: 121, lengthMm: 246 },
+  { km: 20, sku: "OPYR-R20", weightG: 2060, odMm: 147, lengthMm: 276 },
+  { km: 25, sku: "OPYR-R25", weightG: 2550, odMm: 147, lengthMm: 276 },
+  { km: 30, sku: "OPYR-R30", weightG: 2800, odMm: 147, lengthMm: 276 },
+  { km: 35, sku: "OPYR-R35", weightG: 3100, odMm: 147, lengthMm: 276 },
+  { km: 40, sku: "OPYR-R40", weightG: 3800, odMm: 156, lengthMm: 362 },
+  { km: 45, sku: "OPYR-R45", weightG: 4400, odMm: 156, lengthMm: 362 },
+  { km: 50, sku: "OPYR-R50", weightG: 5000, odMm: 156, lengthMm: 362 },
+  { km: 60, sku: "OPYR-R60", weightG: 5200, odMm: 156, lengthMm: 362 },
+];
+
+/** Lightweight black shell with a cone top; bracket from 10 km. Same figures as data/spools.json. */
+const SERIES_L_TABLE = [
+  { km: 3, sku: "OPYR-L03", weightG: 369, odMm: 100, lengthMm: 250 },
+  { km: 5, sku: "OPYR-L05", weightG: 489, odMm: 100, lengthMm: 250 },
+  { km: 10, sku: "OPYR-L10", weightG: 910, odMm: 120, lengthMm: 330 },
+  { km: 15, sku: "OPYR-L15", weightG: 1230, odMm: 120, lengthMm: 330 },
+  { km: 20, sku: "OPYR-L20", weightG: 1765, odMm: 130, lengthMm: 360 },
+  { km: 25, sku: "OPYR-L25", weightG: 2056, odMm: 130, lengthMm: 360 },
+  { km: 30, sku: "OPYR-L30", weightG: 2400, odMm: 130, lengthMm: 360 },
+  { km: 40, sku: "OPYR-L40", weightG: 3100, odMm: 160, lengthMm: 380 },
+  { km: 50, sku: "OPYR-L50", weightG: 3700, odMm: 160, lengthMm: 380 },
+];
+
+const SERIES_U_LENGTHS = { "0.50": [1, 3, 5, 10], "0.65": [5, 10, 20, 30] };
+
+/** Only these two Series U envelopes are published; other lengths are confirmed per quote. */
+const SERIES_U_ENVELOPES = [
+  { km: 10, sku: "OPYR-U10-50", sizeMm: [237, 180, 152] },
+  { km: 20, sku: "OPYR-U20-65", sizeMm: [300, 277, 248] },
+];
+
+const dims = (row) => `Φ${row.odMm} × ${row.lengthMm} mm`;
+
+const within = (value, limit) => !(Number(limit) > 0) || value <= Number(limit);
+
+/** Which catalog spools hold the length and fit the space and weight? Empty limits are ignored. */
+function findFittingSpools({ lengthKm = 0, maxOdMm = 0, maxLengthMm = 0, maxWeightG = 0 } = {}) {
+  const checked = [...SERIES_A_TABLE, ...SERIES_L_TABLE, ...SERIES_R_TABLE].map((row) => {
+    const problems = [];
+    if (row.km < Number(lengthKm)) problems.push(`holds ${row.km} km`);
+    if (!within(row.odMm, maxOdMm)) problems.push(`${row.odMm} mm diameter`);
+    if (!within(row.lengthMm, maxLengthMm)) problems.push(`${row.lengthMm} mm long`);
+    if (!within(row.weightG, maxWeightG)) problems.push(`${row.weightG} g`);
+    return { ...row, problems };
+  });
+  const fits = checked.filter((r) => !r.problems.length).sort((a, b) => a.km - b.km || a.weightG - b.weightG);
+  const spaceOnly = checked.filter((r) => within(r.odMm, maxOdMm) && within(r.lengthMm, maxLengthMm) && within(r.weightG, maxWeightG));
+  return { fits, longestInSpaceKm: spaceOnly.length ? Math.max(...spaceOnly.map((r) => r.km)) : 0, checked };
+}
+return { SERIES_A_TABLE, SERIES_R_TABLE, SERIES_L_TABLE, SERIES_U_LENGTHS, SERIES_U_ENVELOPES, dims, findFittingSpools };
+})();
+const m8 = (() => {
+/** Picks a dry-use spool, its set and the factory time. Pure: used by the build, the browser and the tests. */
+const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, dims } = m7;
+const { inches, miles, pounds } = m5;
+
+const LENGTHS = SERIES_R_TABLE.map((r) => r.km);
+const IN_QUOTE = "In your quote";
+const STANDARD_OPTICS_KM = 40;
+
+const SHELLS = {
+  R: { name: "Black", note: "−40 to +85 °C", table: SERIES_R_TABLE },
+  L: { name: "Black, lighter", note: "bracket from 10 km", table: SERIES_L_TABLE, time: "Up to 15 working days" },
+  // The 3 km Series A spool has a black shell and an aramid coat, so it is not a gray option.
+  A: { name: "Gray", note: "−40 to +55 °C", table: SERIES_A_TABLE.filter((r) => r.sku !== "OPYR-A03-AR") },
+};
+
+/** addG: what the set adds on the vehicle (35 g board, 9 g camera). */
+const SETS = {
+  spool: { name: "Spool", note: "with both pipes", items: "microfiber-spool", addG: 0 },
+  link: { name: "+ Transceivers", note: "and cables", items: "microfiber-spool,fiber-transceiver", addG: 35 },
+  camera: { name: "+ Camera", note: "complete set", items: "microfiber-spool,fiber-transceiver,lowlight-camera", addG: 44 },
+};
+
+/** Two decimals; three where the factory gives single grams for the spool. */
+const kg = (g, spoolG = g) => (g < 1000 ? `${g} g` : `${(g / 1000).toFixed(spoolG % 10 ? 3 : 2)} kg`);
+const setByItems = (items) => Object.keys(SETS).find((id) => SETS[id].items === items) ?? "spool";
+
+/** The factory counts spools up to 30 km in pieces and longer ones in kilometers, with the same three steps. */
+const COUNTED_IN_PIECES_KM = 30;
+const STEPS = [[5, 5], [50, 7], [500, 10]];
+const TRANSCEIVER_DAYS = 7;
+
+/** Factory time after the first payment, as published by the factory. Anything outside these ranges is stated in the quote. */
+function factoryTime({ km, qty = 1, set = "spool" }) {
+  const n = Math.max(1, Math.floor(Number(qty)) || 1);
+  if (!(km > 0) || set === "camera" || (set !== "spool" && km > STANDARD_OPTICS_KM)) return IN_QUOTE;
+  const amount = km <= COUNTED_IN_PIECES_KM ? n : km * n;
+  const days = STEPS.find(([max]) => amount <= max)?.[1];
+  if (!days) return IN_QUOTE;
+  return `${set === "spool" ? days : Math.max(days, TRANSCEIVER_DAYS)} days`;
+}
+
+function pickSpool({ km, series = "R", set = "spool", qty = 1 }) {
+  const shell = SHELLS[series];
+  const row = shell.table.find((r) => r.km === Number(km));
+  const time = row ? factoryTime({ km: Number(km), qty, set }) : IN_QUOTE;
+  const optics = Number(km) > STANDARD_OPTICS_KM ? { topside: "OPYR-T-HD80" } : { topside: "OPYR-T-B", vehicle: "OPYR-T-A" };
+  const standardWeight = set === "spool" || Number(km) <= STANDARD_OPTICS_KM;
+  return {
+    sku: row?.sku ?? "Made to order",
+    weight: row && standardWeight ? kg(row.weightG + SETS[set].addG, row.weightG) : IN_QUOTE,
+    size: row ? dims(row) : IN_QUOTE,
+    time: time === IN_QUOTE ? time : shell.time ?? time,
+    us: [miles(km), row && standardWeight && pounds(row.weightG + SETS[set].addG), row && `${inches(row.odMm)} × ${inches(row.lengthMm)} in`].filter(Boolean).join(" · "),
+    link: { ...(row && { sku: row.sku }), ...(set !== "spool" && optics), ...(set === "camera" && { camera: "OPYR-C-1500IR" }) },
+  };
+}
+
+/** The shortest standard spool that holds this length, or undefined when it has to be made to order. */
+const shortestThatFits = (series, km) => SHELLS[series].table.map((r) => r.km).sort((a, b) => a - b).find((k) => k >= km);
+
+/** Query of a /quote/ link that opens the form with this choice, for the chat widget and the assistants. */
+function spoolQuoteQuery({ series, km, set, qty, ref }) {
+  const holds = shortestThatFits(series, km);
+  const link = holds ? pickSpool({ km: holds, series, set, qty }).link : {};
+  return new URLSearchParams({ series, length: String(km), items: SETS[set].items, qty: String(qty), ...link, ref }).toString();
+}
+return { LENGTHS, IN_QUOTE, SHELLS, SETS, kg, setByItems, factoryTime, pickSpool, shortestThatFits, spoolQuoteQuery };
+})();
+const m6 = (() => {
+/** From a place and a length to catalog spools, with what sets each series apart. */
+const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, SERIES_U_ENVELOPES, SERIES_U_LENGTHS, dims } = m7;
+const { factoryTime, kg } = m8;
+
+const ARAMID_DRY = SERIES_A_TABLE.filter((r) => r.sku === "OPYR-A03-AR");
+const GRAY = SERIES_A_TABLE.filter((r) => r.sku !== "OPYR-A03-AR");
+const U_CABLE = { "0.50": { gPerKm: 248, breaks: "150 N" }, "0.65": { gPerKm: 430, breaks: "200 N" } };
+
+const DRY = [
+  { series: "R", table: SERIES_R_TABLE, trait: "−40 to +85 °C, breaks at 60 N", made: true },
+  { series: "L", table: SERIES_L_TABLE, trait: "Light shell with a cone top, mount it upright", made: false },
+  { series: "A", table: GRAY, trait: "−40 to +55 °C, gray shell or bare core", made: true },
+];
+
+const dryRow = (series, trait, r, time) => ({ series, sku: r.sku, holdsKm: r.km, weight: kg(r.weightG, r.weightG), weightG: r.weightG, size: dims(r), trait, time });
+
+/** One row per dry series that holds the length. */
+function drySpools(km, pieces = 1) {
+  return DRY.flatMap(({ series, table, trait, made }) => {
+    const r = table.find((row) => row.km >= km);
+    return r ? [dryRow(series, trait, r, made ? factoryTime({ km: r.km, qty: pieces }) : "Up to 15 working days")] : [];
+  });
+}
+
+/** Longer than the catalog: the long gray spool up to 100 km, or a spool wound to order. */
+const ORDERED = { R: "Black shell up to +85 °C, made to order", A: "Long gray spool, made to order", U: "Longer canister, made to order" };
+const madeToOrder = (series, km) => ({ series, sku: series === "A" && km > 60 ? "OPYR-A-EXT" : "", holdsKm: km, weight: "In your quote", weightG: 0, size: "In your quote", trait: ORDERED[series], time: "In your quote" });
+
+/** The aramid-coated dry spool. Only 3 km is in the catalog; longer ones are made to order. */
+function aramidSpool(km) {
+  const [r] = ARAMID_DRY;
+  return km <= r.km
+    ? [dryRow("A", "Aramid coat for rough walls", r, "In your quote")]
+    : [{ series: "A", sku: "", holdsKm: km, weight: "In your quote", weightG: 0, size: "In your quote", trait: "Aramid coat for rough walls, made to order", time: "In your quote" }];
+}
+
+/** Underwater canisters for this length, thin and strong cable. */
+function canisters(km) {
+  return Object.entries(U_CABLE).map(([od, cable]) => {
+    const holds = SERIES_U_LENGTHS[od].find((k) => k >= km);
+    const sku = holds ? `OPYR-U${String(holds).padStart(2, "0")}-${od === "0.65" ? "65" : "50"}` : "";
+    const envelope = SERIES_U_ENVELOPES.find((e) => e.sku === sku);
+    const grams = Math.round((holds ?? km) * cable.gPerKm);
+    return { series: "U", od, sku, holdsKm: holds ?? km, weight: `${kg(grams, 10)} cable`, weightG: grams, size: envelope ? `${envelope.sizeMm.join(" × ")} mm` : "In your quote", trait: `${od} mm cable, breaks above ${cable.breaks}${holds ? "" : ", made to order"}`, time: "In your quote" };
+  });
+}
+
+const STANDARD_OPTICS_KM = 40;
+
+/** Table for the result: the same columns for every series. */
+const spoolTable = (rows) => ({
+  head: ["Spool", "Holds", "Weight", "Size", "What sets it apart"],
+  rows: rows.map((r) => [r.sku || `Series ${r.series}, to order`, `${r.holdsKm} km`, r.weight, r.size, r.trait]),
+});
+return { drySpools, madeToOrder, aramidSpool, canisters, STANDARD_OPTICS_KM, spoolTable };
+})();
+const m2 = (() => {
+/** How much fiber to order, on which spool, and how many. */
+const { calculateLinkBudget } = m3;
+const { quoteHref, round } = m4;
+const { STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } = m6;
+
+const LONGEST_PAIR_KM = 60;
+
+const PLACES = [
+  ["water", "Under water: ROV, flooded tunnel, penstock"],
+  ["dry", "Dry: tunnel, mine, tank or pipe"],
+  ["hot", "Dry and hot, up to +85 °C"],
+  ["light", "Dry, and every gram counts"],
+  ["rough", "Dry, with rough walls or sharp edges"],
+];
+
+/** Fiber for one run: both ways if the vehicle keeps laying fiber on the way back. */
+const fiberForRun = ({ routeKm, extraM, trip, reservePct }) => round((routeKm + extraM / 1000) * (trip === "return" ? 2 : 1) * (1 + reservePct / 100), 2);
+
+function candidates(v, km, pieces) {
+  if (v.place === "water") {
+    const [thin, strong] = canisters(km);
+    return v.walls === "rough" || !thin.sku ? [strong, thin] : [thin, strong];
+  }
+  if (v.place === "rough") return [...aramidSpool(km), ...drySpools(km, pieces)];
+  const rows = drySpools(km, pieces);
+  if (v.place === "hot") return rows.some((r) => r.series === "R") ? rows.filter((r) => r.series === "R") : [madeToOrder("R", km)];
+  if (!rows.length) return [madeToOrder("A", km)];
+  return v.place === "light" ? rows.sort((a, b) => a.weightG - b.weightG) : rows;
+}
+
+const withinLimit = (row, limitG) => !limitG || !row.weightG || row.weightG <= limitG;
+
+function warnings(v, km, row, light) {
+  const out = [];
+  if (km > LONGEST_PAIR_KM) out.push("Longer than 60 km: no standard transceiver pair reaches that far. Ask us first.");
+  else if (km > STANDARD_OPTICS_KM) out.push("Longer than 40 km: take the long-range transceiver pair (60 km, made to order).");
+  else if (light.margin1310 < 3) out.push(`With cautious loss values ${round(light.margin1310, 1)} dB of light is left. Let us check the pair before you order.`);
+  if (v.trip === "return") out.push("On the way back, keep loose fiber away from thrusters and wheels.");
+  if (!withinLimit(row, v.maxWeightG)) out.push(`No standard spool of this length stays under ${v.maxWeightG} g. Ask for a bare core in your own housing.`);
+  if (v.place === "water") out.push("Canister and bulkhead add weight. Both are stated in your quote.");
+  return out;
+}
+
+function run(v) {
+  const km = fiberForRun(v);
+  const pieces = v.runs + v.spares;
+  const all = candidates(v, km, pieces);
+  const fitting = all.find((r) => withinLimit(r, v.maxWeightG));
+  const row = fitting ?? all[0];
+  const light = calculateLinkBudget({ distanceKm: km, connectors: 2, splices: 2, bulkheads: v.place === "water" ? 1 : 0, budgetDb: km > STANDARD_OPTICS_KM ? 24 : 18, preset: "worst" });
+  const { series } = row;
+  const name = row.sku || `Series ${series} spool of ${km} km, made to order`;
+  return {
+    tone: !fitting || light.margin1310 < 3 ? "warn" : "good",
+    headline: `Order ${pieces} × ${name}`,
+    kpis: [
+      ["Fiber for one run", `${km} km`],
+      ["Spools", `${v.runs} for the job, ${v.spares} spare`],
+      ["Weight of one", row.weight],
+      ["Factory time", row.time],
+      ["Light left, cautious", `${round(light.margin1310, 1)} dB`],
+    ],
+    steps: warnings(v, km, row, light),
+    table: spoolTable(all),
+    note: "Every spool is used once, so each run needs its own. Any length between the standard ones can be wound.",
+    quote: {
+      label: `Get a quote for ${pieces} ${pieces === 1 ? "spool" : "spools"}`,
+      href: quoteHref({ series, sku: row.sku, length: km, od: row.od, qty: `${pieces} ${pieces === 1 ? "spool" : "spools"}`, bulkhead: v.place === "water" ? "yes" : "", items: v.place === "water" ? "aramid-tether-spool" : "microfiber-spool", ref: "tool:fiber-order" }),
+    },
+    data: { fiberPerRunKm: km, pieces, sku: row.sku, holdsKm: row.holdsKm, marginDb: light.margin1310 },
+  };
+}
+
+const FIBER_ORDER = {
+  id: "fiber-order",
+  page: "/tools/system-configurator/",
+  mcp: "plan_fiber_order",
+  title: "How much fiber should you order?",
+  lead: "Route, detours, way back and spares in one go. You get the spool and the number of pieces.",
+  ai: "Use this when someone asks how much fiber or how many spools a job needs. Adds shaft, detours, the way back, reserve and spares, then names the matching spool for the place (under water, dry, hot, lightweight, rough walls) with weight, size and factory time.",
+  fields: [
+    { id: "place", label: "Where will it work?", options: PLACES, value: "water" },
+    { id: "walls", label: "Walls and edges", options: [["smooth", "Smooth or open water"], ["rough", "Old concrete, steel or rock"]], value: "smooth", show: { place: ["water"] } },
+    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.05, max: 100, value: 3 },
+    { id: "extraM", label: "Shaft, depth and detours (m)", max: 20000, value: 100 },
+    { id: "trip", label: "Way back", options: [["oneway", "One way, or pulled back by a line"], ["return", "Drives back and keeps laying fiber"]], value: "oneway" },
+    { id: "reservePct", label: "Reserve (%)", max: 100, value: 10, more: true },
+    { id: "runs", label: "Number of runs", min: 1, max: 10000, step: 1, value: 1 },
+    { id: "spares", label: "Spare spools", max: 10000, step: 1, value: 1 },
+    { id: "maxWeightG", label: "Heaviest spool you can carry (g), 0 = no limit", max: 50000, value: 0, more: true },
+  ],
+  run,
+};
+return { fiberForRun, FIBER_ORDER };
+})();
+const m10 = (() => {
+/**
+ * What makes each product, cable, vehicle and ground different. The field tools only read this table,
+ * so a new model needs a new row here and no new code. allow-god-file: data only.
+ *
+ * Our own figures: data/spools.json and data/transceivers.json (a test compares them).
+ * Outside figures carry their source. Where a value is only a planning value, the label or note says so.
+ */
+
+/** Loss limits and typical loss in dB/km, group index for OTDR distance. */
+const FIBERS = {
+  U: { name: "Series U underwater cable", limit1310: 0.35, limit1550: 0.25, typical1310: 0.336, typical1550: 0.19 },
+  R: { name: "Series R black spool", limit1310: 0.35, limit1550: 0.25, typical1310: 0.329, typical1550: 0.185 },
+  L: { name: "Series L light black spool", limit1310: 0.35, limit1550: 0.25, typical1310: 0.336, typical1550: 0.19 },
+  A: { name: "Series A gray spool", limit1310: 0.35, limit1550: 0.25, typical1310: 0.336, typical1550: 0.19 },
+  RAW: { name: "Bare G.657A2 on a reel", limit1310: 0.35, limit1550: 0.21, typical1310: 0.336, typical1550: 0.19 },
+  G652D: { name: "G.652D cable, another maker", limit1310: 0.36, limit1550: 0.22, typical1310: 0.34, typical1550: 0.2 },
+  TIAOUT: { name: "Single-mode outdoor cable, TIA limit", limit1310: 0.5, limit1550: 0.5, typical1310: 0.35, typical1550: 0.22 },
+  TIAIN: { name: "Single-mode indoor cable, TIA limit", limit1310: 1, limit1550: 1, typical1310: 0.4, typical1550: 0.3 },
+  OWN: { name: "Another fiber, my own limits", limit1310: 0.4, limit1550: 0.3, typical1310: 0.35, typical1550: 0.22 },
+};
+
+const GROUP_INDEX = { 1310: 1.4683, 1550: 1.4688 };
+
+/** ANSI/TIA-568.3 ceilings, the same as in the link budget calculator. Cable limits above: https://thefoa.org/tech/tia568b3.htm */
+const PART_LIMITS = { connectorDb: 0.75, spliceDb: 0.3 };
+
+/** Cables a crew might drag. wetG: weight in fresh water, g per meter (0 = neutral); null = work it out from diameter and weight. */
+const CABLES = {
+  "copper-76": { name: "Copper ROV tether, 7.6 mm (Fathom)", odMm: 7.6, gPerM: 43, wetG: 0, limitN: 1330, limitIs: "breaks at", source: "https://bluerobotics.com/store/cables-connectors/cables/fathom-rov-tether-rov-ready/" },
+  "copper-40": { name: "Slim copper ROV tether, 4.0 mm (Fathom Slim)", odMm: 4, gPerM: 12, wetG: 0, limitN: 1330, limitIs: "breaks at", source: "https://bluerobotics.com/store/cables-connectors/cables/fathom-rov-tether-rov-ready/" },
+  "copper-65": { name: "Neutral ROV tether, 6.5 mm (Deep Trekker)", odMm: 6.5, gPerM: 33, wetG: 0, limitN: 880, limitIs: "breaks at", source: "https://www.deeptrekker.com/resources/revolution-rov-spec-sheet" },
+  "fiber-27": { name: "Neutral fiber tether, 2.7 mm (Boxfish)", odMm: 2.7, gPerM: 5.7, wetG: 0, limitN: 1080, limitIs: "breaks at", source: "https://www.boxfishrobotics.com/products/boxfish-rov/" },
+  cat5e: { name: "Cat 5e network cable, 4.8 mm", odMm: 4.83, gPerM: 27, wetG: null, limitN: 110, limitIs: "maker's pull limit", source: "https://www.belden.com/products/cable/ethernet-cable/category-5e-cable/1583a" },
+  coax: { name: "SDI coax RG-6, 7.0 mm", odMm: 6.96, gPerM: 61, wetG: null, limitN: 304, limitIs: "maker's pull limit", source: "https://catalog.belden.com/techdata/EN/1694A_techdata.pdf" },
+  power: { name: "Rubber power cable 3 × 2.5 mm², 14 mm", odMm: 14, gPerM: 205, wetG: null, limitN: 0, limitIs: "", source: "https://www.kabeltronik.de/en/electronics-industry/communication-lines/art/h07rn-schwere-gummischlauchleitung-harmonisiert-1/" },
+  "aramid-65": { name: "Our 0.65 mm aramid fiber, dragged", fiber: true, odMm: 0.65, gPerM: 0.43, wetG: null, limitN: 200, limitIs: "breaks at", source: "" },
+  own: { name: "My own cable", odMm: 6, gPerM: 40, wetG: null, limitN: 0, limitIs: "", source: "" },
+};
+
+/** Friction between cable and wall. 0.35 and 0.50 are the usual planning values for cable pulling. */
+const ROUTES = {
+  pipe: { name: "Dry pipe or duct", wet: false, friction: 0.35 },
+  floor: { name: "Dry tunnel, mine or tank floor", wet: false, friction: 0.5 },
+  water: { name: "Flooded tunnel, pipe or penstock", wet: true, friction: 0.35 },
+};
+
+/** kg per cubic meter. */
+const WATERS = { fresh: { name: "Fresh water", density: 1000 }, sea: { name: "Sea water", density: 1025 } };
+
+/** How hard a vehicle can pull, in newtons. ground: half of its own weight, a planning value for firm ground. */
+const PULLERS = {
+  bluerov2: { name: "BlueROV2, 9 kgf forward", pullN: 88 },
+  m2max: { name: "CHASING M2 PRO MAX, 5.7 kgf forward", pullN: 56 },
+  "scout-mini": { name: "AgileX Scout Mini, 26 kg", pullN: 127, ground: true },
+  jackal: { name: "Clearpath Jackal, 17 kg", pullN: 83, ground: true },
+  "husky-a200": { name: "Clearpath Husky A200, 50 kg", pullN: 245, ground: true },
+  husky: { name: "Clearpath Husky A300, 80 kg", pullN: 392, ground: true },
+  scout: { name: "AgileX Scout 2.0, 68 kg", pullN: 333, ground: true },
+  hunter: { name: "AgileX Hunter 2.0, 70 kg", pullN: 343, ground: true },
+  bunker: { name: "AgileX Bunker or Bunker Pro, tracked, 150 kg", pullN: 735, ground: true },
+  warthog: { name: "Clearpath Warthog, 280 kg", pullN: 1373, ground: true },
+  crawler: { name: "Pipe crawler of about 60 kg", pullN: 294, ground: true },
+  own: { name: "My own vehicle", pullN: 100 },
+};
+
+/**
+ * Five ways to estimate a battery run:
+ * hours  = run time from the maker. Where the maker gives a span (1–4 h), the low end is the starting value
+ * range  = distance on one battery from the maker (flat ground, no load); soft ground and slope come on top
+ * water  = one measured point, then the cube of the speed (thrusters)
+ * wheels = weight × rolling resistance and slope
+ * watts  = the buyer knows the number (tracks and crawlers differ too much for a formula)
+ * speedMs is always a starting value of ours, not a data sheet figure.
+ * BlueROV2: 14.8 V 18 Ah, 1.5 m/s and "about 4 hours in light use" with 231 Wh from the maker (a test checks that);
+ * 380 W straight ahead at full power is an owner's reading, https://discuss.bluerobotics.com/t/surface-power-supply-evolution/18837
+ */
+const TROSSEN = "https://docs.trossenrobotics.com/agilex_";
+const VEHICLES = {
+  bluerov2: { name: "BlueROV2", method: "water", wet: true, batteryWh: 266, knownW: 380, knownMs: 1.5, onboardW: 50, speedMs: 0.5, say: "An owner measured the 380 W at full speed.", source: "https://bluerobotics.com/store/rov/bluerov2/" },
+  boxfish: { name: "Boxfish ROV (4–10 h)", method: "hours", wet: true, runHours: 4, speedMs: 0.5, source: "https://www.boxfishrobotics.com/products/boxfish-rov/" },
+  "blueye-std": { name: "Blueye X3, standard battery (2 h)", method: "hours", wet: true, runHours: 2, speedMs: 0.5, source: "https://www.blueyerobotics.com/products/x3" },
+  "blueye-high": { name: "Blueye X3, high-capacity battery (5 h)", method: "hours", wet: true, runHours: 5, speedMs: 0.5, source: "https://www.blueyerobotics.com/products/x3" },
+  m2pro: { name: "CHASING M2 PRO (up to 4 h)", method: "hours", wet: true, runHours: 4, speedMs: 0.5, source: "https://www.chasing.com/en/chasing-m2pro-specs.html" },
+  m2max: { name: "CHASING M2 PRO MAX (over 4 h)", method: "hours", wet: true, runHours: 4, speedMs: 0.5, source: "https://www.firemax.eu/files/site-en/download/2666/FIREMAX-Chasing-M2-PRO-MAX-Data-Sheet.pdf" },
+  fifish: { name: "QYSEA FIFISH V6 EXPERT (1–4 h)", method: "hours", wet: true, runHours: 1, speedMs: 0.5, source: "https://www.fifish.co.uk/wp-content/uploads/2025/07/FIFISH-V6-EXPERT-%E2%80%93-Technical-Specifications.pdf" },
+  dtg3: { name: "Deep Trekker DTG3 (up to 8 h)", method: "hours", wet: true, runHours: 8, speedMs: 0.5, source: "https://www.deeptrekker.com/resources/dtg3-spec-sheet" },
+  pivot: { name: "Deep Trekker PIVOT (up to 3 h)", method: "hours", wet: true, runHours: 3, speedMs: 0.5, source: "https://www.deeptrekker.com/resources/pivot-spec-sheet" },
+  revolution: { name: "Deep Trekker REVOLUTION (up to 6 h)", method: "hours", wet: true, runHours: 6, speedMs: 0.5, source: "https://www.deeptrekker.com/resources/revolution-rov-spec-sheet" },
+  dt320: { name: "Deep Trekker DT320 pipe crawler (up to 5 h)", method: "hours", wet: false, submersible: true, runHours: 5, speedMs: 0.2, source: "https://www.deeptrekker.com/learn/dt320-mini-pipe-crawler-spec-sheet" },
+  dt640: { name: "Deep Trekker DT640 crawler (up to 8 h)", method: "hours", wet: false, submersible: true, runHours: 8, speedMs: 0.2, source: "https://www.commercialmarinegroup.com.au/wp-content/uploads/2026/07/CMG-Deep-Trekker-ROV-Spec-Sheet-A4-INC-Deep-Trekker-web.pdf" },
+  jackal: { name: "Clearpath Jackal (4 h)", method: "hours", wet: false, runHours: 4, speedMs: 1, source: "https://clearpathrobotics.com/jackal-small-unmanned-ground-vehicle/" },
+  "husky-a200": { name: "Clearpath Husky A200 (3 h)", method: "hours", wet: false, runHours: 3, speedMs: 0.8, source: "https://clearpathrobotics.com/husky-spec-comparison/" },
+  husky: { name: "Clearpath Husky A300, standard battery (4 h)", method: "hours", wet: false, runHours: 4, speedMs: 1, source: "https://clearpathrobotics.com/husky-spec-comparison/" },
+  warthog: { name: "Clearpath Warthog, lead-acid battery (2.5 h)", method: "hours", wet: false, runHours: 2.5, speedMs: 1, source: "https://www.generationrobots.com/media/Warthog_DataSheet.pdf" },
+  "scout-mini": { name: "AgileX Scout Mini (10 km)", method: "range", wet: false, batteryWh: 360, rangeKm: 10, massKg: 26, onboardW: 30, speedMs: 1, source: `${TROSSEN}scout_mini_docs/specifications.html` },
+  scout: { name: "AgileX Scout 2.0, 30 Ah (15 km)", method: "range", wet: false, batteryWh: 720, rangeKm: 15, massKg: 68, onboardW: 60, speedMs: 1, source: `${TROSSEN}scout_20_docs/specifications.html` },
+  hunter: { name: "AgileX Hunter 2.0, 30 Ah (22 km)", method: "range", wet: false, batteryWh: 720, rangeKm: 22, massKg: 70, onboardW: 60, speedMs: 1, source: `${TROSSEN}hunter_20_docs/specifications.html` },
+  bunker: { name: "AgileX Bunker, tracked, 30 Ah (2 h)", method: "hours", wet: false, runHours: 2, speedMs: 1, source: `${TROSSEN}bunker_docs/specifications.html` },
+  "bunker-pro": { name: "AgileX Bunker Pro, tracked (3 h)", method: "hours", wet: false, runHours: 3, speedMs: 1, source: `${TROSSEN}bunker_pro_docs/specifications.html` },
+  spot: { name: "Boston Dynamics Spot (1.5 h)", method: "hours", wet: false, runHours: 1.5, speedMs: 1, source: "https://bostondynamics.com/wp-content/uploads/2020/10/spot-specifications.pdf" },
+  "unitree-b2": { name: "Unitree B2 with 20 kg load (over 4 h)", method: "hours", wet: false, runHours: 4, speedMs: 1, source: "https://www.unitree.com/b2" },
+  "unitree-go2": { name: "Unitree Go2, standard battery (1–2 h)", method: "hours", wet: false, runHours: 1, speedMs: 1, source: "https://www.unitree.com/go2" },
+  "own-hours": { name: "Another robot, I know its run time", method: "hours", wet: false, runHours: 3, speedMs: 0.5, source: "" },
+  "own-rov-hours": { name: "Another ROV, I know its run time", method: "hours", wet: true, runHours: 3, speedMs: 0.5, source: "" },
+  "own-rov": { name: "Another ROV, I know its power", method: "water", wet: true, batteryWh: 1500, knownW: 800, knownMs: 1.5, onboardW: 120, speedMs: 0.5, source: "" },
+  wheels: { name: "Another wheeled robot, from its weight", method: "wheels", wet: false, batteryWh: 500, massKg: 40, onboardW: 40, speedMs: 0.8, source: "" },
+  tracks: { name: "Tracked robot or pipe crawler, I know its power", method: "watts", wet: false, batteryWh: 800, driveW: 150, onboardW: 50, speedMs: 0.2, source: "" },
+};
+
+/** Share of the battery that is left in the cold: 100% at +27 °C, 50% at −18 °C, in between a straight line.
+ * https://batteryuniversity.com/article/bu-502-discharging-at-high-and-low-temperatures */
+const BATTERY_COLD = {
+  warm: { name: "Warm, or inside a warm hull", left: 1 },
+  zero: { name: "Around 0 °C (70% left)", left: 0.7 },
+  frost: { name: "Frost, −18 °C (50% left)", left: 0.5 },
+};
+
+/** Rolling resistance of car tires, https://www.engineeringtoolbox.com/rolling-friction-resistance-d_1303.html */
+const GROUNDS = {
+  hard: { name: "Concrete or asphalt", rolling: 0.02 },
+  gravel: { name: "Gravel, worn or medium-hard soil", rolling: 0.08 },
+  sand: { name: "Loose sand", rolling: 0.3 },
+};
+
+/** Mbit/s for a clear H.264 picture, https://support.google.com/youtube/answer/1722171 ; H.265 needs about half. */
+const CAMERAS = {
+  hd: { name: "1080p, 30 frames, H.264", mbps: 8 },
+  hd265: { name: "1080p, 30 frames, H.265", mbps: 4 },
+  hd60: { name: "1080p, 60 frames, H.264", mbps: 12 },
+  p720: { name: "720p, 30 frames, H.264", mbps: 5 },
+  p1440: { name: "1440p, 30 frames, H.264", mbps: 16 },
+  uhd: { name: "4K, 30 frames, H.264", mbps: 45 },
+  uhd265: { name: "4K, 30 frames, H.265", mbps: 23 },
+  own: { name: "I know the bit rate", mbps: 10 },
+};
+
+/**
+ * Network load of devices, Mbit/s, rounded up.
+ * VLP-16: 1,248 bytes × 753.6 packets/s (manual, chapter 8). Mid-360: 200,000 points/s, 96 points of 14 bytes per packet
+ * plus headers. OS1: data sheet Rev7. Ping360: 400 steps of at most 1,200 bytes in 3.42 s.
+ */
+const SENSORS = {
+  none: { name: "None", mbps: 0 },
+  ping360: { name: "Scanning sonar, Ping360", mbps: 2, source: "https://bluerobotics.com/store/sonars/imaging-sonars/ping360-sonar-r1-rp/" },
+  multibeam: { name: "Multibeam sonar, capped at 20 Mbit/s in its software", mbps: 20 },
+  mid360: { name: "LiDAR, Livox Mid-360", mbps: 24, source: "https://www.livoxtech.com/mid-360/specs" },
+  vlp16: { name: "LiDAR, Velodyne VLP-16", mbps: 8, source: "https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf" },
+  os132: { name: "LiDAR, Ouster OS1-32, low data rate", mbps: 24, source: "https://data.ouster.io/downloads/datasheets/datasheet-rev7-v3p1-os1.pdf" },
+  os164: { name: "LiDAR, Ouster OS1-64, low data rate", mbps: 45, source: "https://data.ouster.io/downloads/datasheets/datasheet-rev7-v3p1-os1.pdf" },
+  os164full: { name: "LiDAR, Ouster OS1-64, full data", mbps: 129, source: "https://data.ouster.io/downloads/datasheets/datasheet-rev7-v3p1-os1.pdf" },
+  own: { name: "Another device, I know its rate", mbps: 10 },
+};
+
+/** Transceiver pairs. ethernet: "yes" | "option" | "no". serial: what the data channel carries, serialOption: only to order. */
+const PAIRS = {
+  standard: { name: "Standard pair", topside: "OPYR-T-B", vehicle: "OPYR-T-A", boardG: 35, board: "70 × 50 × 16 mm", ethernet: "yes", analog: 1, serial: ["sbus", "ttl"], rangeKm: 40, budgetDb: 18, together: "ask", trait: "100M Ethernet, one analog camera, one data channel" },
+  mini: { name: "Smallest pair", topside: "OPYR-T-MINIB", vehicle: "OPYR-T-MINIA", boardG: 15, board: "50 × 29 × 15 mm", ethernet: "option", analog: 1, serial: ["sbus"], serialOption: ["ttl"], rangeKm: 40, budgetDb: 18, together: "ask", trait: "15 g board for robots with a tight weight limit" },
+  analog: { name: "Analog pair", topside: "OPYR-T-GU-AN", vehicle: "OPYR-T-BD-AN", boardG: null, board: "Size in your quote", ethernet: "no", analog: 1, serial: ["sbus", "ttl"], rangeKm: 40, budgetDb: 18, together: "yes", trait: "One analog camera and remote control, no network" },
+  hull: { name: "Board made for your hull", topside: "OPYR-T-B", vehicle: "OPYR-T-UUV", boardG: null, board: "Your shape", ethernet: "yes", analog: 1, serial: ["sbus", "ttl", "rs485", "rs232"], rangeKm: 40, budgetDb: 18, together: "ask", custom: true, trait: "Your size, plugs and pinout, with RS485 or RS232" },
+  long: { name: "Long-range pair, 60 km", topside: "OPYR-T-HD80", vehicle: "", boardG: null, board: "Size in your quote", ethernet: "yes", analog: 1, serial: ["sbus", "ttl"], rangeKm: 60, budgetDb: 24, together: "yes", custom: true, trait: "For runs longer than 40 km, made to order" },
+};
+
+const SUPPLY_VOLTS = { min: 5, max: 27 };
+
+/** Status lights by unit, so that the advice names the light the crew really sees. */
+const UNITS = {
+  standard: { name: "OPTYRON standard pair (OPYR-T-B and T-A)", power: "PWR", link: "SYC", ours: true, volts: "DC 5–27 V", tip: "One side must be OPYR-T-B, the other OPYR-T-A. Two of the same never link." },
+  mini: { name: "OPTYRON smallest pair (OPYR-T-MINIB and MINIA)", power: "PWR", link: "SYC", ours: true, volts: "DC 5–27 V", tip: "One side must be OPYR-T-MINIB, the other OPYR-T-MINIA. The network port is an option, so check that your board has it." },
+  long: { name: "OPTYRON long-range pair (OPYR-T-HD80)", power: "PWR", link: "SYC", ours: true, volts: "DC 5–27 V", tip: "It is made for long runs. Never test it on a short cord without an attenuator." },
+  converter: { name: "Media converters of another brand", power: "PWR", link: "FX or LINK", ours: false, volts: "the voltage on the label", tip: "Some converters switch the network port off while the fiber is down. Then both lights are dark, but the fault is in the fiber." },
+  sfp: { name: "SFP modules in a switch or converter", power: "port", link: "LINK", ours: false, volts: "the voltage on the label", tip: "Some switches refuse modules of another brand. Look into the log of the switch." },
+};
+return { FIBERS, GROUP_INDEX, PART_LIMITS, CABLES, ROUTES, WATERS, PULLERS, VEHICLES, BATTERY_COLD, GROUNDS, CAMERAS, SENSORS, PAIRS, SUPPLY_VOLTS, UNITS };
+})();
+const m9 = (() => {
+/**
+ * Drag a cable behind the vehicle, or let the fiber pay out?
+ *
+ * Dragged cable: each meter adds friction (and skin drag in water), each bend multiplies what is already there
+ * (cable pulling equation: straight T = w·L·(μ·cos α + sin α), bend T_out = T_in·e^(μθ)). With the bends spread evenly
+ * over the route this becomes dT/dx = a + b·T, so T(L) = (a/b)·(e^(bL) − 1). Where the bends really are matters:
+ * all at the start they cost nothing (T = a·L), all at the end they multiply everything (T = a·L·e^(bL)).
+ * pullAlong() works through a route leg by leg. A test compares it with a published example.
+ * Fiber from a spool on the vehicle: the laid part lies still, so it adds nothing.
+ */
+const { CABLES, PULLERS, ROUTES, WATERS } = m10;
+const { newtons, optionsOf, quoteHref, round } = m4;
+const { aramidSpool, canisters, drySpools, spoolTable } = m6;
+
+const G = 9.80665;
+/** Along the cable: 0.01–0.03 is the usual range, https://www.joet.org/journal/view.php?number=3269 */
+const SKIN_DRAG = 0.02;
+/** Half of the pull stays free for driving and steering. */
+const USABLE_PULL = 0.5;
+
+/** Weight per meter in N; negative = the cable floats. */
+function weightPerM({ odMm, gPerM, wetG }, wet, density = WATERS.fresh.density) {
+  if (!wet) return (gPerM / 1000) * G;
+  const litersPerKm = Math.PI * (odMm / 2) ** 2;
+  const known = wetG !== null && wetG !== undefined;
+  const grams = known ? wetG - (litersPerKm * (density - WATERS.fresh.density)) / 1000 : gPerM - (litersPerKm * density) / 1000;
+  return (grams / 1000) * G;
+}
+
+/** a = pull added per meter, b = growth per meter from the bends. */
+function pullTerms({ cable, wet, friction, speedMs, lengthM, bends, angleDeg, climbDeg = 0, density = WATERS.fresh.density }) {
+  const skin = wet ? 0.5 * density * SKIN_DRAG * Math.PI * (cable.odMm / 1000) * speedMs * Math.abs(speedMs) : 0;
+  const weight = weightPerM(cable, wet, density);
+  const climb = (climbDeg * Math.PI) / 180;
+  // a floating cable rubs along the roof; a cable that slides down by itself does not push the vehicle
+  const a = Math.max(0, friction * Math.abs(weight) * Math.cos(climb) + weight * Math.sin(climb) + skin);
+  return { a, b: (friction * bends * angleDeg * Math.PI) / 180 / lengthM };
+}
+
+/** The same without the simplification: legs of { lengthM, bendDeg }, the bend at the end of each leg. */
+const pullAlong = (a, friction, legs) => legs.reduce((pull, leg) => (pull + a * leg.lengthM) * Math.exp((friction * leg.bendDeg * Math.PI) / 180), 0);
+
+const pullAt = ({ a, b }, lengthM) => (b > 1e-12 ? (a / b) * (Math.exp(b * lengthM) - 1) : a * lengthM);
+/** Distance at which the pull reaches a limit, for the same number of bends per km. */
+const reachFor = ({ a, b }, limitN) => (a <= 0 ? Infinity : b > 1e-12 ? Math.log(1 + (limitN * b) / a) / b : limitN / a);
+
+function verdict(share, km) {
+  if (share <= USABLE_PULL) return { tone: "good", headline: `A dragged cable works for ${km} km` };
+  if (share <= 1) return { tone: "warn", headline: "The vehicle would struggle with a dragged cable" };
+  return { tone: "bad", headline: "A dragged cable would stop the vehicle" };
+}
+
+const spoolsFor = (v, km) => (v.route === "water" ? canisters(km).reverse() : v.walls === "rough" ? [...aramidSpool(km), ...drySpools(km)] : drySpools(km));
+
+function advice({ share, pull, cable, worst, pullN }) {
+  const out = [];
+  if (worst > pull * 1.15) out.push(`Bends late in the route cost the most: up to ${newtons(worst)} if all of them come at the end.`);
+  if (share <= USABLE_PULL && worst / pullN > USABLE_PULL) out.push("So check where the bends are before you decide for the cable.");
+  if (share <= USABLE_PULL && cable.fiber) out.push("A thin fiber is light enough to drag, but every edge rubs on it. From a spool on the vehicle it lies still.");
+  else if (share <= USABLE_PULL) out.push("If the vehicle needs power from the surface, or you come back to the same place every day, stay with the cable.");
+  else out.push("Put the spool on the vehicle. The laid fiber lies still, so bends and distance no longer add pull.", "The vehicle needs its own battery, and a separate line to bring it back.");
+  if (cable.limitN && pull > cable.limitN) out.push(`${newtons(pull)} is more than this cable takes (${cable.limitIs} ${cable.limitN} N).`);
+  return out;
+}
+
+function run(v) {
+  const route = ROUTES[v.route];
+  const cable = v.cable === "own" ? { ...CABLES.own, odMm: v.ownOdMm, gPerM: v.ownGPerM } : CABLES[v.cable];
+  const lengthM = v.lengthKm * 1000;
+  const { density } = WATERS[v.water];
+  const terms = pullTerms({ cable, wet: route.wet, friction: v.friction, speedMs: v.speedMs + v.flowMs, lengthM, bends: v.bends, angleDeg: v.angleDeg, climbDeg: v.climbDeg, density });
+  const pull = pullAt(terms, lengthM);
+  const worst = terms.a * lengthM * Math.exp(terms.b * lengthM);
+  const share = pull / v.pullN;
+  const reachKm = reachFor(terms, v.pullN * USABLE_PULL) / 1000;
+  const orderKm = round(v.lengthKm * 1.1, 2);
+  const rows = spoolsFor(v, orderKm);
+  const [first] = rows;
+  const series = first?.series ?? "A";
+  return {
+    ...verdict(share, v.lengthKm),
+    kpis: [
+      ["Pull at the vehicle, dragged cable", newtons(pull)],
+      ["Share of what the vehicle can pull", share > 10 ? "more than 10 times" : `${Math.round(share * 100)}%`],
+      ["Cable reaches about", Number.isFinite(reachKm) ? `${round(reachKm, reachKm < 1 ? 2 : 1)} km` : "no limit found"],
+      ["Pull of fiber already laid from a spool", "0 N"],
+    ],
+    steps: advice({ share, pull, cable, worst, pullN: v.pullN }),
+    table: rows.length ? spoolTable(rows) : null,
+    note: `Planning estimate: bends spread evenly, friction ${v.friction}, half of the vehicle's pull kept for driving.${PULLERS[v.puller].ground ? " Pull of the robot: half of its weight, on firm ground." : ""} Spools listed for ${orderKm} km, 10% more than the route.`,
+    quote: {
+      label: share <= USABLE_PULL ? "Compare with a fiber spool" : "Get a quote for the spool",
+      href: quoteHref({ series, sku: first?.sku, length: orderKm, od: first?.od, bulkhead: route.wet ? "yes" : "", items: `${route.wet ? "aramid-tether-spool" : "microfiber-spool"},fiber-transceiver`, use: `${route.name}, ${v.lengthKm} km, ${v.bends} bends`, ref: "tool:route-pull" }),
+    },
+    data: { pullN: round(pull, 1), pullIfBendsComeLastN: round(worst, 1), shareOfVehiclePull: round(share, 2), cableReachKm: Number.isFinite(reachKm) ? round(reachKm, 2) : null, laidFiberPullN: 0, sku: first?.sku ?? "" },
+  };
+}
+
+const presetOf = (table, pick) => Object.fromEntries(Object.entries(table).map(([id, row]) => [id, pick(row)]));
+
+const ROUTE_PULL = {
+  id: "route-pull",
+  page: "/tools/subsea-buoyancy-weight-calculator/",
+  mcp: "compare_drag_and_payout",
+  title: "Drag a cable, or let the fiber pay out?",
+  lead: "Bends multiply the pull of a dragged cable. See how far your vehicle gets with it.",
+  ai: "Use this when a robot, crawler or ROV has to go around bends or far into a pipe, mine or tunnel. Estimates the pull of a dragged cable at the vehicle from length, bends, climb, water and flow, how far it gets before it is stuck, and compares it with fiber paid out from a spool on the vehicle.",
+  presets: {
+    route: presetOf(ROUTES, (r) => ({ friction: r.friction })),
+    puller: presetOf(PULLERS, (p) => ({ pullN: p.pullN })),
+  },
+  fields: [
+    { id: "route", label: "Route", options: optionsOf(ROUTES), value: "water" },
+    { id: "walls", label: "Walls", options: [["smooth", "Smooth"], ["rough", "Rough or sharp edges"]], value: "smooth", show: { route: ["pipe", "floor"] } },
+    { id: "lengthKm", label: "Distance (km, or write miles)", type: "length", min: 0.01, max: 60, value: 2 },
+    { id: "bends", label: "Number of bends", max: 500, step: 1, value: 4 },
+    { id: "angleDeg", label: "Angle of one bend (degrees)", max: 180, value: 45 },
+    { id: "climbDeg", label: "Climb on the way in (degrees), minus = down", min: -90, max: 90, value: 0 },
+    { id: "cable", label: "Cable you would drag", options: optionsOf(CABLES), value: "copper-76" },
+    { id: "ownOdMm", label: "Cable diameter (mm)", min: 0.1, max: 60, value: 6, show: { cable: ["own"] } },
+    { id: "ownGPerM", label: "Cable weight in air (g per m)", min: 0.1, max: 5000, value: 40, show: { cable: ["own"] } },
+    { id: "puller", label: "Vehicle", options: optionsOf(PULLERS), value: "bluerov2" },
+    { id: "pullN", label: "Pull of the vehicle (N)", min: 1, max: 100000, value: 88, more: true },
+    { id: "water", label: "Water", options: optionsOf(WATERS), value: "fresh", show: { route: ["water"] }, more: true },
+    { id: "speedMs", label: "Speed (m/s)", max: 5, value: 0.3, show: { route: ["water"] }, more: true },
+    { id: "flowMs", label: "Flow against you (m/s), minus = with you", min: -5, max: 5, value: 0, show: { route: ["water"] }, more: true },
+    { id: "friction", label: "Friction on the wall", min: 0.05, max: 1.5, value: 0.35, more: true },
+  ],
+  run,
+};
+return { weightPerM, pullTerms, pullAlong, pullAt, reachFor, ROUTE_PULL };
+})();
+const m11 = (() => {
+/** Which transceiver pair carries these signals? Checks every pair and says why one does not fit. */
+const { calculateLinkBudget } = m3;
+const { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } = m10;
+const { optionsOf, quoteHref, round } = m4;
+
+const LINE_MBPS = 100;
+/** Planning limit for a 100 Mbit/s line that also carries control data. */
+const USABLE_MBPS = 70;
+
+const SERIAL = { none: "", sbus: "SBUS or CRSF", ttl: "UART or TTL", rs485: "RS485 or Modbus RTU", rs232: "RS232" };
+const VIDEO = { none: "", ahd: "AHD camera", hdmi: "HDMI", sdi: "SDI" };
+
+const demand = (v) => ({ mbps: round(v.ipCams * v.camMbps + v.dataMbps, 1), network: v.ipCams > 0 || v.dataMbps > 0 });
+
+/** no = cannot do it; ask = we confirm it first. */
+function judgePair(pair, v) {
+  const { network, mbps } = demand(v);
+  const no = [];
+  const ask = [];
+  if (network && pair.ethernet === "no") no.push("no network port");
+  if (network && pair.ethernet === "option") ask.push("network port is an option");
+  if (network && pair.ethernet !== "no" && mbps > LINE_MBPS) no.push(`${LINE_MBPS} Mbit/s line`);
+  else if (network && pair.ethernet !== "no" && mbps > USABLE_MBPS) ask.push("network almost full");
+  if (v.analogCams > pair.analog) no.push(`${pair.analog} analog camera at most`);
+  if (network && v.analogCams > 0 && pair.together === "ask") ask.push("network and analog video at the same time");
+  if (v.serial !== "none" && !pair.serial.includes(v.serial)) (pair.serialOption?.includes(v.serial) ? ask : no).push(pair.serialOption?.includes(v.serial) ? `${SERIAL[v.serial]} is an option` : `no ${SERIAL[v.serial]}`);
+  if (v.distanceKm > pair.rangeKm) no.push(`rated for ${pair.rangeKm} km`);
+  if (v.maxBoardG > 0 && pair.boardG && pair.boardG > v.maxBoardG) no.push(`board weighs ${pair.boardG} g`);
+  if (v.maxBoardG > 0 && !pair.boardG) ask.push("board weight");
+  if (pair.custom) ask.push("made to order");
+  return { no, ask };
+}
+
+/** A network port nobody needs counts a little against a pair, a missing one counts extra. */
+const portCost = (pair, network) => (network ? (pair.ethernet === "no" ? 50 : 0) : pair.ethernet === "yes" ? 0.5 : 0);
+/** Fewest problems first, then fewest open points. */
+const score = ({ no, ask, pair }, network) => no.length * 100 + ask.length + portCost(pair, network);
+
+/** Light left with the highest loss that our fiber may have: two connectors, two splices. */
+const lightLeft = (pair, distanceKm) => calculateLinkBudget({ distanceKm, connectors: 2, splices: 2, bulkheads: 0, budgetDb: pair.budgetDb, preset: "worst" }).margin1310;
+
+function extras(v, mbps) {
+  const out = [];
+  if (mbps > USABLE_MBPS) out.push(`${mbps} Mbit/s is too much for one 100 Mbit/s line. Lower the bit rate of the cameras, or use your own gigabit BiDi converters (single-mode, 1310/1550 nm) with our fiber.`);
+  if (v.video === "hdmi" || v.video === "sdi") out.push(`${VIDEO[v.video]} is not standard. Turn it into network video with an encoder, or use your own ${VIDEO[v.video]} converter with our fiber.`);
+  if (v.video === "ahd") out.push("AHD is not the same as analog CVBS. Tell us the camera model, and we confirm the input first.");
+  if (v.volts < SUPPLY_VOLTS.min || v.volts > SUPPLY_VOLTS.max) out.push(`Our units take DC ${SUPPLY_VOLTS.min}–${SUPPLY_VOLTS.max} V. Your ${v.volts} V supply needs a converter in between.`);
+  return out;
+}
+
+const listed = (v) => [
+  v.ipCams && `${v.ipCams} IP camera${v.ipCams > 1 ? "s" : ""}`,
+  v.dataMbps && `${v.dataMbps} Mbit/s network data`,
+  v.analogCams && `${v.analogCams} analog camera${v.analogCams > 1 ? "s" : ""}`,
+  SERIAL[v.serial],
+  VIDEO[v.video],
+].filter(Boolean).join(", ");
+
+function verdict(best, blocked) {
+  if (best.no.length || blocked) return { tone: "warn", headline: best.no.length ? "No standard pair does all of this" : "Possible, with a change" };
+  return best.ask.length ? { tone: "warn", headline: `${best.pair.name}, after a check` } : { tone: "good", headline: `Take the ${best.pair.name.toLowerCase()}` };
+}
+
+const answer = ({ no, ask }) => (no.length ? `No: ${no.join(", ")}` : ask.length ? `We confirm first: ${ask.join(", ")}` : "Fits");
+
+function run(v) {
+  const { mbps, network } = demand(v);
+  const judged = Object.values(PAIRS).map((pair) => ({ pair, ...judgePair(pair, v) })).sort((a, b) => score(a, network) - score(b, network));
+  const [best] = judged;
+  const more = extras(v, mbps);
+  const light = lightLeft(best.pair, v.distanceKm);
+  const signals = listed(v) || "no signals yet";
+  const head = verdict(best, more.length > 0);
+  return {
+    ...head,
+    kpis: [
+      ["Vehicle side", best.pair.vehicle || best.pair.topside],
+      ["Surface side", best.pair.topside],
+      ["Board", best.pair.boardG ? `${best.pair.boardG} g, ${best.pair.board}` : best.pair.board],
+      ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none"],
+      ["Light left, cautious", `${round(light, 1)} dB`],
+      ["Range of the pair", `${best.pair.rangeKm} km`],
+    ],
+    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : [])],
+    table: { head: ["Pair", "Your signals", "What sets it apart"], rows: judged.map((j) => [j.pair.name, answer(j), j.pair.trait]) },
+    note: `Checked: ${signals}, ${v.distanceKm} km. Plan with up to ${USABLE_MBPS} Mbit/s, so that control data always gets through.`,
+    quote: {
+      label: "Get a quote for this pair",
+      href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": signals, ref: "tool:signal-match" }),
+    },
+    data: { pair: best.pair.name, topside: best.pair.topside, vehicle: best.pair.vehicle, networkMbps: mbps, marginDb: round(light, 1), fits: !best.no.length && !more.length, confirm: best.ask, problems: best.no },
+  };
+}
+
+const SIGNAL_MATCH = {
+  id: "signal-match",
+  page: "/products/industrial-optical-transceivers/",
+  mcp: "match_transceivers",
+  title: "Which transceiver pair fits your signals?",
+  lead: "Enter what goes in at the vehicle. Every pair is checked, with the reason if one does not fit.",
+  ai: "Use this when someone lists cameras, sonar or control signals and wants to know which fiber transceiver or media converter pair carries them. Knows the network load of common cameras, sonars and LiDARs (Ping360, Livox Mid-360, VLP-16, Ouster OS1). Checks network load, light budget, analog video, serial type, distance, supply voltage and board weight for each pair.",
+  presets: {
+    camera: Object.fromEntries(Object.entries(CAMERAS).map(([id, c]) => [id, { camMbps: c.mbps }])),
+    sensor: Object.fromEntries(Object.entries(SENSORS).map(([id, c]) => [id, { dataMbps: c.mbps }])),
+  },
+  foldRest: true,
+  fields: [
+    { id: "ipCams", label: "IP cameras", max: 50, step: 1, value: 1 },
+    { id: "camera", label: "Picture of each camera", options: optionsOf(CAMERAS), value: "hd" },
+    { id: "camMbps", label: "Bit rate per camera (Mbit/s)", max: 1000, value: 8 },
+    { id: "sensor", label: "Sonar or LiDAR", options: optionsOf(SENSORS), value: "none" },
+    { id: "dataMbps", label: "Its network data (Mbit/s)", max: 10000, value: 0 },
+    { id: "analogCams", label: "Analog cameras (CVBS)", max: 20, step: 1, value: 0 },
+    { id: "serial", label: "Control or sensor data", options: [["none", "None, or over the network"], ["sbus", "SBUS or CRSF"], ["ttl", "UART or TTL"], ["rs485", "RS485 or Modbus RTU"], ["rs232", "RS232"]], value: "none" },
+    { id: "video", label: "Other video", options: [["none", "None"], ["ahd", "AHD"], ["hdmi", "HDMI"], ["sdi", "SDI"]], value: "none" },
+    { id: "distanceKm", label: "Distance (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
+    { id: "volts", label: "Supply on the vehicle (V)", max: 1000, value: 12, more: true },
+    { id: "maxBoardG", label: "Heaviest board (g), 0 = no limit", max: 5000, value: 0, more: true },
+  ],
+  run,
+};
+return { judgePair, SIGNAL_MATCH };
+})();
+const m12 = (() => {
+/**
+ * Does the battery last there and back? Fiber carries no power, so this decides the job.
+ * Five ways to work it out, by vehicle: see VEHICLES in traits.mjs.
+ */
+const { BATTERY_COLD, GROUNDS, VEHICLES } = m10;
+const { optionsOf, quoteHref, round } = m4;
+const { fiberForRun } = m2;
+const { canisters, drySpools, madeToOrder, spoolTable } = m6;
+
+const G = 9.80665;
+/** Motor, gearbox and controller together. Small robots are often between 40 and 60%. */
+const DRIVE_EFFICIENCY = 0.5;
+
+/** Thrusters: drag grows with the square of the speed, power with the cube. */
+const waterPower = ({ knownW, knownMs, speedMs }) => knownW * (speedMs / knownMs) ** 3;
+
+/** Wheels: rolling resistance and slope. Downhill counts as level ground, because the motors still run. */
+function wheelPower({ massKg, rolling, slopePct, speedMs }) {
+  const angle = Math.atan(slopePct / 100);
+  return (massKg * G * (rolling * Math.cos(angle) + Math.max(0, Math.sin(angle))) * speedMs) / DRIVE_EFFICIENCY;
+}
+
+/**
+ * Maker's distance on one battery (flat, hard ground, no load), plus what load, soft ground and slope cost on top.
+ * maker = the row in VEHICLES, so a bigger battery or a heavier robot does not change the starting point.
+ */
+function rangePower(maker, { massKg, rolling, slopePct, speedMs }) {
+  const flat = (maker.batteryWh / maker.rangeKm) * speedMs * 3.6;
+  const asTested = wheelPower({ massKg: maker.massKg, rolling: GROUNDS.hard.rolling, slopePct: 0, speedMs });
+  return flat + Math.max(0, wheelPower({ massKg, rolling, slopePct, speedMs }) - asTested);
+}
+
+const METHODS = {
+  // the maker's distance already contains the computer on board, so it is taken off here and added again by energyPlan
+  range: (v) => {
+    const maker = VEHICLES[v.vehicle];
+    const { rolling } = GROUNDS[v.ground];
+    const drive = (slopePct) => Math.max(0, rangePower(maker, { ...v, rolling, slopePct }) - maker.onboardW);
+    return { outW: drive(v.slopePct), backW: drive(-v.slopePct), holdW: 0 };
+  },
+  water: (v) => ({ outW: waterPower(v), backW: waterPower(v), holdW: waterPower({ ...v, speedMs: v.currentMs }) }),
+  wheels: (v) => {
+    const { rolling } = GROUNDS[v.ground];
+    return { outW: wheelPower({ ...v, rolling }), backW: wheelPower({ ...v, rolling, slopePct: -v.slopePct }), holdW: 0 };
+  },
+  watts: (v) => ({ outW: v.driveW, backW: v.driveW, holdW: 0 }),
+};
+
+/**
+ * Longest distance one way, and what the planned route needs. With a maker's run time the unit is hours,
+ * otherwise watt-hours; the reserve comes off first either way.
+ */
+function energyPlan(v) {
+  const { method, wet } = VEHICLES[v.vehicle];
+  const current = wet ? v.currentMs : 0;
+  const outMs = v.speedMs - current;
+  const backMs = v.speedMs + current;
+  if (outMs <= 0) return { possible: false };
+  const drives = v.comeBack === "drive";
+  const hoursOut = 1 / (outMs * 3.6);
+  const hoursBack = drives ? 1 / (backMs * 3.6) : 0;
+  const workH = v.workMin / 60;
+  const keep = ((100 - v.keepPct) / 100) * BATTERY_COLD[v.cold].left;
+  const hours = (km) => km * (hoursOut + hoursBack) + workH;
+  if (method === "hours") return { possible: true, unit: "h", perKm: hoursOut + hoursBack, work: workH, usable: v.runHours * keep, hours, driveW: 0 };
+  const { outW, backW, holdW } = METHODS[method](v);
+  return { possible: true, unit: "Wh", perKm: hoursOut * (outW + v.onboardW) + hoursBack * (backW + v.onboardW), work: workH * (v.onboardW + holdW), usable: v.batteryWh * keep, hours, driveW: Math.max(outW, backW) };
+}
+
+const longestKm = (plan) => (plan.possible ? Math.max(0, (plan.usable - plan.work) / plan.perKm) : 0);
+
+function verdict(plan, v) {
+  if (!plan.possible) return { tone: "bad", headline: "The current is as fast as the vehicle" };
+  const max = longestKm(plan);
+  if (max >= v.routeKm) return { tone: "good", headline: `The battery lasts for ${v.routeKm} km${v.comeBack === "drive" ? " and back" : ""}` };
+  return { tone: "bad", headline: `The battery lasts for about ${round(max, 1)} km, not ${v.routeKm} km` };
+}
+
+const amount = (n, unit) => (unit === "h" ? round(n, 1) : Math.round(n));
+
+function advice(plan, need, v) {
+  if (!plan.possible) return ["Drive faster, wait for slack water, or start from the other end."];
+  if (need <= plan.usable) return ["Test it once near the entrance with your real load, and note how much battery one kilometer takes."];
+  const more = plan.unit === "h" ? "Take a larger or a second battery" : `Take at least ${Math.ceil(need / (((100 - v.keepPct) / 100) * BATTERY_COLD[v.cold].left))} Wh on board`;
+  return [`${more}, or pull the vehicle back with a separate line.`, v.comeBack === "drive" ? "A second entrance halves the distance: start from both ends." : "Less light and fewer sensors also give you more distance."];
+}
+
+const EXPLAIN = {
+  hours: "Speed is a starting value: enter yours. Load, lights and current shorten the run time.",
+  range: "From the maker's distance on one battery; soft ground and slope come on top.",
+  water: "Drive power grows with the cube of the speed: half the speed needs one eighth.",
+  wheels: "From weight, ground and slope, with half of the energy lost in motor and gears.",
+  watts: "Tracks and crawlers differ too much for a formula, so enter the power you measured.",
+};
+
+/** Which figures of a named vehicle come from its data sheet. */
+const FROM_MAKER = { hours: "Run time", range: "Distance and battery", water: "Battery and full speed" };
+
+function numbers(plan, need, orderKm, v) {
+  if (!plan.possible) return [["Fiber to order", `${orderKm} km`]];
+  return [
+    ["Longest distance one way", `${round(longestKm(plan), 1)} km`],
+    ["Your route needs", `${amount(need, plan.unit)} of ${amount(plan.usable, plan.unit)} ${plan.unit}`],
+    plan.driveW ? ["Drive power", `${Math.round(plan.driveW)} W`] : ["Speed", `${v.speedMs} m/s`],
+    ["Time for the job", `${round(plan.hours(v.routeKm), 1)} h`],
+    ["Fiber to order", `${orderKm} km`],
+  ];
+}
+
+function run(v) {
+  const vehicle = VEHICLES[v.vehicle];
+  const plan = energyPlan(v);
+  const need = plan.possible ? plan.perKm * v.routeKm + plan.work : 0;
+  const orderKm = fiberForRun({ routeKm: v.routeKm, extraM: 0, trip: v.comeBack === "drive" ? "return" : "oneway", reservePct: 10 });
+  const underwater = vehicle.wet || vehicle.submersible === true;
+  // crawlers scrape along the wall, so they get the stronger cable
+  const suited = !underwater ? drySpools(orderKm) : vehicle.submersible ? canisters(orderKm).reverse() : canisters(orderKm);
+  const spool = suited.find((r) => r.sku) ?? madeToOrder(underwater ? "U" : "A", orderKm);
+  return {
+    ...verdict(plan, v),
+    kpis: numbers(plan, need, orderKm, v),
+    steps: advice(plan, need, v),
+    table: suited.length ? spoolTable(suited) : null,
+    note: [EXPLAIN[vehicle.method], vehicle.say, `${v.keepPct}% stays in reserve.`, vehicle.source ? `${FROM_MAKER[vehicle.method]} from the maker, with whom we have no business link.` : "Starting values are examples."].filter(Boolean).join(" "),
+    source: vehicle.source,
+    quote: {
+      label: `Get a quote for ${orderKm} km of fiber`,
+      href: quoteHref({ series: spool.series, sku: spool.sku, length: orderKm, od: spool.od, bulkhead: underwater ? "yes" : "", items: `${underwater ? "aramid-tether-spool" : "microfiber-spool"},fiber-transceiver`, notes: `Vehicle: ${vehicle.name}`, ref: "tool:battery-range" }),
+    },
+    data: { maxOneWayKm: round(longestKm(plan), 2), enough: longestKm(plan) >= v.routeKm, fiberKm: orderKm, sku: spool.sku, ...(plan.possible && { needed: amount(need, plan.unit), usable: amount(plan.usable, plan.unit), unit: plan.unit }) },
+  };
+}
+
+const BROUGHT = ["runHours", "batteryWh", "knownW", "knownMs", "massKg", "driveW", "onboardW", "speedMs"];
+const vehiclePresets = Object.fromEntries(Object.entries(VEHICLES).map(([id, row]) => [id, { ...(row.method === "range" && { ground: "hard" }), ...Object.fromEntries(BROUGHT.filter((k) => row[k] !== undefined).map((k) => [k, row[k]])) }]));
+const having = (test) => ({ vehicle: Object.keys(VEHICLES).filter((id) => test(VEHICLES[id])) });
+const by = (...methods) => having((row) => methods.includes(row.method));
+
+const BATTERY_RANGE = {
+  id: "battery-range",
+  page: "/tools/system-configurator/",
+  mcp: "estimate_battery_range",
+  title: "Will the battery last there and back?",
+  lead: "Fiber carries no power. Choose your vehicle, and its own numbers are filled in.",
+  ai: "Use this when someone plans a long run with a battery vehicle on a fiber tether: BlueROV2, Boxfish, Blueye X3, CHASING M2 PRO, FIFISH V6, Deep Trekker ROVs and crawlers, Clearpath Jackal, Husky or Warthog, AgileX Scout, Hunter or Bunker, Boston Dynamics Spot, Unitree B2 or Go2, or any other ROV, wheeled or tracked robot. Estimates the longest distance out and back, what the planned route needs, and how much fiber to order. Water current, slope, ground, cold and work time are included.",
+  presets: { vehicle: vehiclePresets },
+  fields: [
+    { id: "vehicle", label: "Vehicle", options: optionsOf(VEHICLES), value: "bluerov2" },
+    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.01, max: 60, value: 2 },
+    { id: "comeBack", label: "Way back", options: [["drive", "Drives back"], ["line", "Pulled back by a line, or collected"]], value: "drive" },
+    { id: "runHours", label: "Run time of the vehicle (h)", min: 0.1, max: 200, value: 4, show: by("hours") },
+    { id: "batteryWh", label: "Battery (Wh = volts × amp-hours)", min: 1, max: 1000000, value: 266, show: by("water", "wheels", "watts", "range") },
+    { id: "speedMs", label: "Speed, through the water or on the ground (m/s)", min: 0.01, max: 10, value: 0.5 },
+    { id: "currentMs", label: "Water current against you (m/s)", max: 5, value: 0, show: having((row) => row.wet) },
+    { id: "knownW", label: "Power at full speed (W)", min: 1, max: 100000, value: 380, show: by("water"), more: true },
+    { id: "knownMs", label: "Full speed (m/s)", min: 0.1, max: 10, value: 1.5, show: by("water"), more: true },
+    { id: "massKg", label: "Weight of the robot with its load (kg)", min: 0.5, max: 20000, value: 40, show: by("wheels", "range") },
+    { id: "ground", label: "Ground", options: optionsOf(GROUNDS), value: "gravel", show: by("wheels", "range") },
+    { id: "slopePct", label: "Slope on the way in (%), minus = down", min: -60, max: 60, value: 0, show: by("wheels", "range") },
+    { id: "driveW", label: "Drive power you measured (W)", min: 1, max: 100000, value: 150, show: by("watts") },
+    { id: "onboardW", label: "Lights, camera, computer (W)", max: 100000, value: 40, show: by("water", "wheels", "watts", "range"), more: true },
+    { id: "workMin", label: "Work at the far end (minutes)", max: 2880, value: 15, more: true },
+    { id: "cold", label: "Battery temperature", options: optionsOf(BATTERY_COLD), value: "warm", more: true },
+    { id: "keepPct", label: "Battery to keep in reserve (%)", max: 90, value: 25, more: true },
+  ],
+  run,
+};
+return { waterPower, wheelPower, rangePower, energyPlan, longestKm, BATTERY_RANGE };
+})();
+const m14 = (() => {
+/**
+ * Causes of a dead or shaky link, with the test that proves each one. allow-god-file: data only.
+ * when: every key must match (a list means any of these). points: how well it explains the symptoms.
+ * {power}, {link} and {volts} become the names on the unit that the crew has in front of them.
+ */
+const CAUSES = [
+  {
+    id: "no-power", points: 100, when: { power: ["none", "one"] },
+    cause: "A unit has no power",
+    test: "Measure the voltage at the plug of the dark unit while everything runs. It must be {volts}.",
+    fix: ["Check polarity, fuse and plug.", "Swap the supplies of both sides. If the fault moves with the supply, replace the supply."],
+  },
+  {
+    id: "too-much-light", points: 90, when: { link: ["off", "drops"], when: ["shortcord"] },
+    cause: "Too much light on a short cord",
+    test: "Put an optical attenuator in front of the receiver, or test through the real spool.",
+    fix: ["Keep a 10 dB attenuator with your test cord."],
+  },
+  {
+    id: "fiber-path", points: 95, when: { link: ["off", "drops"], cord: ["works"] },
+    cause: "The spool, a plug or the bulkhead",
+    test: "Clean both plugs, then measure the loss through the spool at 1310 and 1550 nm.",
+    fix: ["Put the parts back one by one until the fault returns.", "Much more loss at 1550 nm means a tight bend. No light at all means a break."],
+    part: "spool",
+  },
+  {
+    id: "wrong-pair", points: 92, when: { link: ["off"], cord: ["fails"] },
+    cause: "Two identical units, or one is defective",
+    test: "Read the labels: one side must be Tx1310/Rx1550, the other Tx1550/Rx1310.",
+    fix: ["Did the test cord have an attenuator? Without one, too much light also gives no link.", "Swap one unit for your spare."],
+    part: "pair",
+  },
+  {
+    id: "multimode", points: 60, when: { link: ["off"], ours: ["no"] },
+    cause: "Modules that do not match the fiber",
+    test: "Both must be single-mode, for the same wavelengths and speed. Multimode modules do not work on this fiber.",
+    fix: ["Take BiDi modules in a matched pair (1310/1550 nm) for one strand of single-mode fiber."],
+    part: "pair",
+  },
+  {
+    id: "dirty-plug", points: 70, when: { link: ["off", "drops"], cord: ["untried"] },
+    cause: "A dirty or loose plug",
+    test: "Join both units with a short single-mode cord and an attenuator. If that works, the fault is in the spool, a plug or the bulkhead.",
+    fix: ["Clean both plugs with a dry click cleaner.", "Green (APC) and blue (UPC) plugs must not be mixed."],
+  },
+  {
+    id: "same-units", points: 62, when: { link: ["off"], cord: ["untried"], when: ["always", "shortcord"] },
+    cause: "Two identical units at both ends",
+    test: "Read the labels: one side must be Tx1310/Rx1550, the other Tx1550/Rx1310.",
+    fix: ["Swap one unit for its counterpart."],
+    part: "pair",
+  },
+  {
+    id: "broken-fiber", points: 58, when: { link: ["off"], cord: ["untried"], when: ["always", "moving", "water"] },
+    cause: "A broken fiber",
+    test: "Measure the loss through the spool. More than 15 dB above the limit, or no light at all, means a break.",
+    fix: ["An OTDR shows the distance to the break.", "Change to the spare spool, and look for the edge that cut it."],
+    part: "spool",
+  },
+  {
+    id: "sagging-supply", points: 88, when: { link: ["drops", "on"], when: ["load"] },
+    cause: "The voltage drops when motors or lights start",
+    test: "Watch the voltage at the vehicle board while the motors run at full power.",
+    fix: ["Give the board its own regulator.", "Use thicker wires, and take the supply straight from the battery."],
+  },
+  {
+    id: "water-or-motors", points: 80, when: { link: ["drops"], when: ["water"] },
+    cause: "Motors under load, or a fiber squeezed at the hull",
+    test: "Tie the vehicle down in a tank and run the motors at full power with the short test cord. Still drops: it is the supply. Stable: it is the fiber.",
+    fix: ["Supply: give the board its own regulator.", "Fiber: loosen the gland, and measure at 1550 nm before and after you tighten it."],
+    part: "spool",
+  },
+  {
+    id: "moving-fiber", points: 85, when: { link: ["drops", "off"], when: ["moving"] },
+    cause: "The fiber is bent or pulled at the plug or the outlet",
+    test: "Move the fiber by hand near the plug, the gland and the outlet while you watch {link}.",
+    fix: ["Hold the fiber behind the plug, so that no pull reaches it.", "Keep bends wider than 15 mm radius.", "Round off every edge that the fiber touches."],
+    part: "spool",
+  },
+  {
+    id: "heat", points: 75, when: { link: ["drops", "on"], when: ["minutes"] },
+    cause: "Heat, or a supply at its limit",
+    test: "Run the same setup in the open for the same time, with a fan on the board.",
+    fix: ["Fix the board to metal, so that the heat can leave.", "Add up the current of cameras, computer and board. Leave a third in reserve."],
+  },
+  {
+    id: "network-load", points: 90, when: { link: ["on"], problem: ["quality", "all"], when: ["cameras"] },
+    cause: "The cameras together send too much data, or draw too much power",
+    test: "Unplug one camera. If everything is stable again, lower the bit rate of all cameras.",
+    fix: ["Plan with up to 70 Mbit/s on a 100 Mbit/s line.", "Feed the cameras from a separate supply, not from the USB port of the computer."],
+  },
+  {
+    id: "above-the-link", points: 65, when: { link: ["on"], problem: ["all", "data"] },
+    cause: "The fiber works. The fault is in the network or the program",
+    test: "Send a ping to the vehicle while the program shows no connection. Answers mean that the program is the problem.",
+    fix: ["Give both sides addresses in the same network, each one only once.", "Restart the program first, then the computer on the vehicle."],
+  },
+  {
+    id: "camera-side", points: 80, when: { link: ["on"], problem: ["picture"] },
+    cause: "The camera, its supply or the wrong video type",
+    test: "Connect the camera straight to the monitor, without the fiber.",
+    fix: ["The analog input takes CVBS. AHD, HDMI and SDI do not show a picture there.", "For an IP camera check its address and the light on the network port."],
+  },
+  {
+    id: "weak-light", points: 60, when: { link: ["on"], problem: ["quality"] },
+    cause: "Little light left, or a camera with a high bit rate",
+    test: "Measure the loss of the line. At least 3 dB must be left.",
+    fix: ["Clean the plugs.", "Lower the bit rate of the camera for a test."],
+  },
+  {
+    id: "serial-wiring", points: 85, when: { link: ["on"], problem: ["control"] },
+    cause: "Wiring or format of the control signal",
+    test: "Connect the remote control straight to the vehicle, without the fiber.",
+    fix: ["Our surface units have a switch for SBUS or CRSF. It must match your receiver.", "Swap TX and RX, and connect both grounds.", "RS485 needs a board with an RS485 port."],
+  },
+];
+
+const NOTHING_FOUND = {
+  id: "all-good", points: 0,
+  cause: "These answers do not show a fault",
+  test: "Watch the lights on both units at the moment when it fails, then choose again.",
+  fix: ["Write down what ran at that moment: motors, lights, distance, time since the start."],
+};
+return { CAUSES, NOTHING_FOUND };
+})();
+const m13 = (() => {
+/** No picture, no link, or it drops out: the most likely cause first, with the test that proves it. */
+const { UNITS } = m10;
+const { CAUSES, NOTHING_FOUND } = m14;
+const { optionsOf, quoteHref } = m4;
+
+const SHOWN = 4;
+
+/** Every cause whose conditions all fit, best explanation first. */
+function likelyCauses(v) {
+  const facts = { ...v, ours: UNITS[v.unit].ours ? "yes" : "no" };
+  const found = CAUSES.filter((c) => Object.entries(c.when).every(([key, any]) => any.includes(facts[key])))
+    .sort((a, b) => b.points - a.points);
+  return found.length ? found : [NOTHING_FOUND];
+}
+
+const named = (text, unit) => text.replaceAll("{power}", unit.power).replaceAll("{link}", unit.link).replaceAll("{volts}", unit.volts);
+
+const PARTS = {
+  spool: { label: "Get a quote for a spare spool", query: { series: "R", items: "microfiber-spool" } },
+  pair: { label: "Get a quote for a spare pair", query: { series: "T", topside: "OPYR-T-B", vehicle: "OPYR-T-A", items: "fiber-transceiver" } },
+  none: { label: "Ask us about this fault", query: { series: "OTHER" } },
+};
+
+function run(v) {
+  const unit = UNITS[v.unit];
+  const causes = likelyCauses(v);
+  const [first, ...others] = causes;
+  const part = PARTS[first.part ?? "none"];
+  const spool = first.part === "spool" && v.when === "water" ? { series: "U", items: "aramid-tether-spool" } : {};
+  const seen = `${unit.name}: power ${v.power}, link ${v.link}, problem ${v.problem}, when ${v.when}, test cord ${v.cord}`;
+  return {
+    tone: first === NOTHING_FOUND ? "good" : "warn",
+    headline: first.cause,
+    kpis: [],
+    lead: `Test: ${named(first.test, unit)}`,
+    steps: [...first.fix.map((t) => named(t, unit)), unit.tip],
+    table: others.length ? { head: ["If that is not it", "Test"], rows: others.slice(0, SHOWN - 1).map((c) => [c.cause, named(c.test, unit)]) } : null,
+    note: "Never look into a plug or a fiber end while a unit has power. The light is invisible.",
+    quote: { label: part.label, href: quoteHref({ ...part.query, ...spool, notes: `${seen}. Likely cause: ${first.cause}.`, ref: "tool:link-fault" }) },
+    data: { causes: causes.slice(0, SHOWN).map((c) => ({ cause: c.cause, test: named(c.test, unit), fix: c.fix.map((t) => named(t, unit)) })) },
+  };
+}
+
+const LINK_FAULT = {
+  id: "link-fault",
+  page: "/guides/",
+  mcp: "find_link_fault",
+  title: "No picture or no link? Find the fault",
+  lead: "Answer what you see on the units. You get the likely cause and one test that proves it.",
+  ai: "Use this when a fiber link, media converter or tethered robot has no link, no picture, no control, or drops out while moving, under water or under load. Returns the most likely cause first, a test that proves it, and the fix. Works for our transceivers and for other brands. Ask for the lights on both units before you call it.",
+  presets: {},
+  fields: [
+    { id: "unit", label: "Your units", options: optionsOf(UNITS), value: "standard" },
+    { id: "power", label: "Power lights", options: [["both", "On at both ends"], ["one", "On at one end only"], ["none", "Off at both ends"]], value: "both" },
+    { id: "link", label: "Link light (SYC, FX or LINK)", options: [["off", "Off"], ["drops", "Goes on and off"], ["on", "On all the time"]], value: "off" },
+    { id: "problem", label: "What does not work?", options: [["all", "Everything stops"], ["picture", "No picture"], ["quality", "Picture freezes or breaks up"], ["control", "No control"], ["data", "Network data or program"]], value: "all" },
+    { id: "when", label: "When does it happen?", options: [["always", "Always"], ["moving", "When the vehicle or the fiber moves"], ["water", "Only under water"], ["load", "When motors or lights start"], ["minutes", "After some minutes"], ["cameras", "Since we added a camera"], ["shortcord", "On the bench with a short cord"]], value: "always" },
+    { id: "cord", label: "Test with a short cord and attenuator", options: [["untried", "Not tried yet"], ["works", "Works"], ["fails", "Does not work either"]], value: "untried" },
+  ],
+  run,
+};
+return { likelyCauses, LINK_FAULT };
+})();
+const m15 = (() => {
+/** Is a loss reading normal for this fiber and length? Works for an OTDR, a light source with power meter, or plain dB. */
+const { FIBERS, GROUP_INDEX, PART_LIMITS } = m10;
+const { optionsOf, quoteHref, round } = m4;
+
+const WAVES = [1310, 1550];
+/** Clearly below what the glass itself loses: the setup of the measurement is wrong, not the fiber too good. */
+const TOO_GOOD = 0.8;
+/** Length difference that is still measuring error and winding tolerance. */
+const LENGTH_TOLERANCE = 0.02;
+const DIRTY_UP_TO_DB = 3;
+/** A tester is not better than this, so shorter fibers are not called "too good". */
+const TESTER_DB = 0.2;
+/**
+ * A bend costs clearly more at 1550 nm than at 1310 nm, a dirty plug costs about the same at both.
+ * A wound spool may lose a little more at 1550 nm over its whole length, so the allowed gap grows with the length.
+ */
+const BEND_GAP_DB = 0.5;
+const allowedGap = (fiber, km) => BEND_GAP_DB + Math.max(0, (fiber.limit1550 - fiber.typical1550 - (fiber.limit1310 - fiber.typical1310)) * km);
+
+const limitsOf = (v) => (v.fiber === "OWN" ? { ...FIBERS.OWN, limit1310: v.own1310, limit1550: v.own1550, typical1310: v.own1310 * 0.85, typical1550: v.own1550 * 0.85 } : FIBERS[v.fiber]);
+
+/** Expected range for one wavelength, in dB. */
+function expected(fiber, nm, { lengthKm, connectors, splices }) {
+  const parts = connectors * PART_LIMITS.connectorDb + splices * PART_LIMITS.spliceDb;
+  return { low: round(Math.max(0, fiber[`typical${nm}`] * lengthKm * TOO_GOOD - TESTER_DB), 2), typical: round(fiber[`typical${nm}`] * lengthKm + connectors * 0.3 + splices * 0.05, 2), high: round(fiber[`limit${nm}`] * lengthKm + parts, 2) };
+}
+
+/** Both kinds of input end up as dB per wavelength; 0 means not measured. */
+function measured(v, nm) {
+  if (v.method === "meter") {
+    const sent = v[`sent${nm}`];
+    const got = v[`got${nm}`];
+    return v.waves === "both" || v.waves === String(nm) ? round(sent - got, 2) : 0;
+  }
+  return v.waves === "both" || v.waves === String(nm) ? v[`loss${nm}`] : 0;
+}
+
+const CASES = {
+  short: { tone: "bad", headline: "The fiber seems to end too early", steps: ["Check the group index in the OTDR first.", "If the index is right, the fiber is broken at that distance. Measure from the other end too: both distances together give the full length."] },
+  nolight: { tone: "bad", headline: "Almost no light gets through", steps: ["Clean both plugs and measure again.", "Still no light? The fiber is probably broken. An OTDR shows where."] },
+  long: { tone: "warn", headline: "The fiber looks longer than it should", steps: ["Compare the length on the label.", "If the label is right, correct the group index. Then all distances in the trace are right too."] },
+  watch: { tone: "warn", headline: "Within the limit, but one spot looks bent", steps: ["At 1550 nm the loss is higher than the loss at 1310 nm explains. That is how a bend or a pinched spot begins.", "Look at the outlet, the gland and every clamp, then measure again."] },
+  low: { tone: "warn", headline: "This reading is too good to be true", steps: ["Check wavelength and length.", "With a power meter: set the reference again with the same patch cord."] },
+  bend: { tone: "warn", headline: "Probably a tight bend or a pinched spot", steps: ["Look at the outlet, the gland and every clamp. The loss is much higher at 1550 nm, and that points to a bend.", "Loosen it, then measure again at 1550 nm."] },
+  dirty: { tone: "warn", headline: "A little too high: clean the plugs first", steps: ["Clean both plugs with a dry click cleaner and measure again.", "Do not connect green (APC) to blue (UPC) plugs."] },
+  bad: { tone: "bad", headline: "Too high for this fiber", steps: ["Clean the plugs and measure from both ends.", "Still too high? Look for a sharp bend, a damaged plug or a bad splice. An OTDR shows the spot."] },
+  good: { tone: "good", headline: "This reading is normal", steps: ["Save it with date, length and wavelength. After the job you can compare."] },
+};
+
+function judge(v, rows, fiber) {
+  if (v.method === "otdr" && v.seenKm > 0 && v.seenKm < v.lengthKm * (1 - LENGTH_TOLERANCE)) return "short";
+  if (v.method === "otdr" && v.seenKm > v.lengthKm * (1 + LENGTH_TOLERANCE) + 0.05) return "long";
+  const over = rows.map((r) => r.loss - r.high);
+  const worst = Math.max(...over);
+  if (rows.some((r) => r.loss > r.high + 15)) return "nolight";
+  if (rows.some((r) => r.loss < r.low)) return "low";
+  const [at1310, at1550] = WAVES.map((nm) => rows.find((r) => r.nm === nm));
+  const bent = at1310 && at1550 && at1550.loss - at1550.typical - (at1310.loss - at1310.typical) > allowedGap(fiber, v.lengthKm);
+  if (worst <= 0) return bent ? "watch" : "good";
+  if (bent) return "bend";
+  return worst <= DIRTY_UP_TO_DB ? "dirty" : "bad";
+}
+
+function run(v) {
+  const fiber = limitsOf(v);
+  const rows = WAVES.map((nm) => ({ nm, loss: measured(v, nm), ...expected(fiber, nm, v) })).filter((r) => v.waves === "both" || v.waves === String(r.nm));
+  const kind = judge(v, rows, fiber);
+  const { tone, headline, steps } = CASES[kind];
+  const ours = !["G652D", "TIAOUT", "TIAIN", "OWN"].includes(v.fiber);
+  const lost = ["short", "nolight", "bad"].includes(kind);
+  const series = { U: "U", R: "R", L: "L", RAW: "A" }[v.fiber] ?? "A";
+  const record = rows.map((r) => `${r.loss} dB at ${r.nm} nm`).join(", ");
+  return {
+    tone,
+    headline: kind === "short" ? `${headline}: at ${v.seenKm} km` : headline,
+    kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`], [`Limit at ${r.nm} nm`, `${r.high} dB`]]),
+    steps: ["short", "long"].includes(kind) ? [`Set the group index to ${GROUP_INDEX[1310]} at 1310 nm or ${GROUP_INDEX[1550]} at 1550 nm.`, steps[1]] : steps,
+    table: { head: ["Wavelength", "You measured", "Usual", "Limit"], rows: rows.map((r) => [`${r.nm} nm`, `${r.loss} dB`, `about ${r.typical} dB`, `${r.high} dB`]) },
+    note: `${fiber.name}: ${fiber.limit1310} dB/km at 1310 nm and ${fiber.limit1550} dB/km at 1550 nm. Plugs count up to ${PART_LIMITS.connectorDb} dB a pair, splices up to ${PART_LIMITS.spliceDb} dB (ANSI/TIA-568.3).`,
+    quote: {
+      label: lost ? "Get a quote for a replacement" : ours ? "Send us the reading" : "Compare with our fiber",
+      href: quoteHref({ series, length: v.lengthKm, notes: `Reading: ${record}, ${v.lengthKm} km, ${fiber.name}. Result: ${headline}.`, ref: "tool:reading-check" }),
+    },
+    data: { finding: kind, readings: rows.map(({ nm, loss, typical, high }) => ({ wavelengthNm: nm, lossDb: loss, usualDb: typical, limitDb: high })) },
+  };
+}
+
+const wave = (nm) => ({ waves: ["both", String(nm)] });
+
+const READING_CHECK = {
+  id: "reading-check",
+  page: "/tools/optical-link-budget-calculator/",
+  mcp: "check_fiber_reading",
+  title: "Is your loss reading normal?",
+  lead: "Check a new spool on the day it arrives, or a fiber that went through a job.",
+  ai: "Use this when someone has measured a fiber and wants to know whether the loss is normal. Takes an OTDR result, power meter values in dBm or a loss in dB, compares them with the limit for that fiber and length, and tells a dirty plug from a tight bend or a break.",
+  presets: {},
+  fields: [
+    { id: "fiber", label: "Fiber", options: optionsOf(FIBERS), value: "U" },
+    { id: "own1310", label: "Limit at 1310 nm (dB/km)", min: 0.1, max: 5, value: 0.4, show: { fiber: ["OWN"] } },
+    { id: "own1550", label: "Limit at 1550 nm (dB/km)", min: 0.1, max: 5, value: 0.3, show: { fiber: ["OWN"] } },
+    { id: "method", label: "Measured with", options: [["otdr", "OTDR"], ["loss", "Loss tester, result in dB"], ["meter", "Light source and power meter, in dBm"]], value: "otdr" },
+    { id: "waves", label: "Wavelength", options: [["both", "1310 and 1550 nm"], ["1310", "1310 nm only"], ["1550", "1550 nm only"]], value: "both" },
+    { id: "lengthKm", label: "Fiber length (km, or write miles)", type: "length", min: 0.01, max: 200, value: 10 },
+    { id: "loss1310", label: "Total loss at 1310 nm (dB)", max: 100, value: 3.9, show: { method: ["otdr", "loss"], ...wave(1310) } },
+    { id: "loss1550", label: "Total loss at 1550 nm (dB)", max: 100, value: 2.4, show: { method: ["otdr", "loss"], ...wave(1550) } },
+    { id: "sent1310", label: "Reference at 1310 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1310) } },
+    { id: "got1310", label: "Received at 1310 nm (dBm)", min: -100, max: 30, value: -8.9, show: { method: ["meter"], ...wave(1310) } },
+    { id: "sent1550", label: "Reference at 1550 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1550) } },
+    { id: "got1550", label: "Received at 1550 nm (dBm)", min: -100, max: 30, value: -7.4, show: { method: ["meter"], ...wave(1550) } },
+    { id: "seenKm", label: "End of the fiber in the OTDR (km), 0 = not noted", max: 200, value: 0, show: { method: ["otdr"] }, more: true },
+    { id: "connectors", label: "Plug pairs in the measurement", max: 20, step: 1, value: 1, more: true },
+    { id: "splices", label: "Splices", max: 100, step: 1, value: 0, more: true },
+  ],
+  run,
+};
+return { expected, READING_CHECK };
+})();
+const m1 = (() => {
+/** All field tools. The order is the order in the chat window. */
+const { FIBER_ORDER } = m2;
+const { ROUTE_PULL } = m9;
+const { SIGNAL_MATCH } = m11;
+const { BATTERY_RANGE } = m12;
+const { LINK_FAULT } = m13;
+const { READING_CHECK } = m15;
+
+const FIELD_TOOLS = [FIBER_ORDER, ROUTE_PULL, SIGNAL_MATCH, BATTERY_RANGE, LINK_FAULT, READING_CHECK];
+const fieldTool = (id) => FIELD_TOOLS.find((t) => t.id === id || t.mcp === id);
+return { FIELD_TOOLS, fieldTool };
+})();
+const m18 = (() => {
+/** Makes any value safe inside HTML text and attributes. Used by the build and by the browser. */
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+return { esc };
+})();
+const m17 = (() => {
+/** Form and result of a field tool as HTML text. Used by the build (page and chat window) and by the browser. */
+const { esc } = m18;
+const { shownFields } = m4;
+
+function control(f, value) {
+  if (f.options) return `<select name="${f.id}">${f.options.map(([v, label]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  if (f.type === "length") return `<input type="text" name="${f.id}" value="${esc(value)}" maxlength="24" placeholder="e.g. 7.5, or 5 miles">`;
+  return `<input type="number" inputmode="decimal" name="${f.id}" value="${esc(value)}" min="${f.min ?? 0}"${f.max === undefined ? "" : ` max="${f.max}"`} step="${f.step ?? "any"}">`;
+}
+
+function formHtml(tool, values) {
+  const shown = new Set(shownFields(tool, values).map((f) => f.id));
+  const row = (f) => `<label class="field-row" data-f="${f.id}"${shown.has(f.id) ? "" : " hidden"}><span>${esc(f.label)}</span>${control(f, values[f.id])}</label>`;
+  const grid = (fields) => `<div class="ft-grid">${fields.map(row).join("")}</div>`;
+  const rest = tool.fields.filter((f) => f.more);
+  return `${grid(tool.fields.filter((f) => !f.more))}${rest.length ? `<details class="cp-more"${tool.foldRest ? "" : " open"}><summary>More values</summary>${grid(rest)}</details>` : ""}`;
+}
+
+const kpi = ([label, value]) => `<div class="kpi"><span class="kpi-label">${esc(label)}</span><strong class="num">${esc(value)}</strong></div>`;
+
+/** Everything next to the form. The comparison table is wider and has its own place below. */
+function resultHtml(r) {
+  return `<h3 class="ft-head" role="status">${esc(r.headline)}</h3>
+    ${r.lead ? `<p class="ft-lead">${esc(r.lead)}</p>` : ""}
+    ${r.kpis.length ? `<div class="kpi-row kpis">${r.kpis.map(kpi).join("")}</div>` : ""}
+    ${r.steps.length ? `<ul class="check-list">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+    <p class="small muted note">${esc(r.note)}${r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Data sheet</a>` : ""}</p>
+    <div class="tool-actions btns"><a class="btn btn--kevlar cta" data-cta="quote" data-field-quote href="${esc(r.quote.href)}">${esc(r.quote.label)} →</a><button class="btn btn-outline btn-sm ghost" type="button" data-field-copy>Copy the result</button></div>`;
+}
+
+function tableHtml(table) {
+  if (!table) return "";
+  return `<div class="table-wrap"><table class="stack-table"><thead><tr>${table.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${table.rows.map((row) => `<tr>${row.map((c, i) => `<td data-label="${esc(table.head[i])}">${i ? esc(c) : `<strong>${esc(c)}</strong>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+/** Plain text of question and answer, for an email or a job sheet. */
+function resultText(tool, r) {
+  const asked = shownFields(tool, r.input).map((f) => `${f.label}: ${f.options ? f.options.find(([v]) => v === r.input[f.id])[1] : r.input[f.id]}`);
+  const table = r.table ? [r.table.head.join(" | "), ...r.table.rows.map((row) => row.join(" | "))] : [];
+  return [`${tool.title} (fiberopticlinks.com)`, ...asked, "", r.headline, r.lead, ...r.kpis.map((k) => k.join(": ")), ...r.steps.map((s) => `- ${s}`), ...table, r.note].filter((line) => line !== undefined).join("\n");
+}
+return { formHtml, resultHtml, tableHtml, resultText };
+})();
+const m16 = (() => {
+/** Brings a field tool to life in the browser: on the page and in the chat window. */
+const { presetFor, runTool, shownFields } = m4;
+const { resultHtml, tableHtml } = m17;
+
+const valuesOf = (form, tool) => Object.fromEntries(tool.fields.map((f) => [f.id, form.elements[f.id].value]));
+
+/**
+ * root holds one form, one [data-out] and one [data-table].
+ * Returns { show, last }: show(values) fills the form, last() is the current result.
+ */
+function mountField(root, tool) {
+  const form = root.querySelector("form");
+  const out = root.querySelector("[data-out]");
+  const table = root.querySelector("[data-table]");
+  const more = form.querySelector("details");
+  let result;
+
+  const update = () => {
+    result = runTool(tool, valuesOf(form, tool));
+    const visible = new Set(shownFields(tool, result.input).map((f) => f.id));
+    form.querySelectorAll("[data-f]").forEach((row) => { row.hidden = !visible.has(row.dataset.f); });
+    if (more) more.hidden = !more.querySelector("[data-f]:not([hidden])");
+    out.dataset.tone = result.tone;
+    out.innerHTML = resultHtml(result); // every value is escaped in view.mjs
+    table.innerHTML = tableHtml(result.table);
+  };
+
+  const fill = (values) => {
+    for (const [id, value] of Object.entries(values)) {
+      if (form.elements[id] && value !== undefined && value !== null) form.elements[id].value = String(value);
+    }
+  };
+
+  if (more && matchMedia("(max-width: 640px)").matches) more.open = false;
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("input", (e) => {
+    if (e.target.tagName === "SELECT") fill(presetFor(tool, e.target.name, e.target.value));
+    update();
+  });
+  update();
+  return { show: (values) => { fill(values); update(); }, last: () => result };
+}
+return { mountField };
+})();
+const m0 = (() => {
+/** Starts the calculators in index.html. */
+const { fieldTool } = m1;
+const { mountField } = m16;
+const { resultText } = m17;
+
+document.querySelectorAll("[data-field-tool]").forEach((root) => {
+  const tool = fieldTool(root.dataset.fieldTool);
+  const field = mountField(root, tool);
+  root.addEventListener("click", (e) => {
+    const quote = e.target.closest("[data-field-quote]");
+    if (quote) quote.setAttribute("href", quote.getAttribute("href").replace("ref=tool%3A", "ref=github%3A"));
+    const copy = e.target.closest("[data-field-copy]");
+    if (copy) {
+      navigator.clipboard.writeText(resultText(tool, field.last())).then(
+        () => { copy.textContent = "Copied"; },
+        () => { copy.textContent = "Your browser blocks copying"; },
+      );
+    }
+  });
+});
+
+// the base address points to our website, so links inside this page need a hand
+document.querySelectorAll("[data-jump]").forEach((link) => link.addEventListener("click", (e) => {
+  e.preventDefault();
+  document.getElementById(link.dataset.jump).scrollIntoView({ behavior: "smooth" });
+}));
+return {  };
+})();
+</script>
+</body>
+</html>
