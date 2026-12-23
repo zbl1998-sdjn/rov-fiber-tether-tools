@@ -35,6 +35,16 @@ const { headline, data } = calculate("battery-range", { vehicle: "scout", ground
 
 A wrong name, a value outside the limits or a missing distance, vehicle or reading throws an error. Every other value that you leave out is listed under `assumed`. Nothing is guessed silently.
 
+## Use it over the web
+
+The same calculations answer at plain addresses. Free, no key, JSON, callable from any web page:
+
+```bash
+curl "https://www.fiberopticlinks.com/api/calc/cable-pull?route=pipe&walls=smooth&lengthKm=0.4&bends=3"
+```
+
+`https://www.fiberopticlinks.com/api/calc` lists all calculators with an example. Parameters: [OpenAPI file](https://www.fiberopticlinks.com/.well-known/openapi.json), overview: [tools page](https://www.fiberopticlinks.com/tools/#api).
+
 ## Use it from an AI assistant
 
 `mcp.mjs` is an MCP server (Model Context Protocol). Claude, Cursor, VS Code and other assistants can then run the calculators themselves. It works offline, reads no files and needs no key. Get a copy:

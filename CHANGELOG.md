@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The browser page links each calculator to its full page with a drawing.
+- README: the same calculations over the web, without a key.
+
 ## 1.4.0 (2026-12-24)
 
 - Calculators brought up to the version on the website. Battery range now shows a cautious, a usual and a best case; earlier versions were too optimistic for ROVs. Laid fiber, light budget and loss limits follow the sources named in the README.
