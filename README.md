@@ -4,6 +4,10 @@ Seven planning tools for ROVs, pipe crawlers and ground robots that trail a thin
 
 **[Open them in your browser](https://zbl1998-sdjn.github.io/rov-fiber-tether-tools/)**, or download `index.html` and use it offline.
 
+[![Cable pull calculator: a robot drags a cable through a pipe with four bends](docs/cable-pull.png)](https://www.fiberopticlinks.com/tools/cable-pull-calculator/)
+
+The picture shows the [full version on our website](https://www.fiberopticlinks.com/tools/), where you can drag the drawing.
+
 | Tool | Question it answers |
 | --- | --- |
 | `fiber-order` | How much fiber and how many spools does the job need, with detours, way back and spares? |
