@@ -35,7 +35,7 @@ function warnings(v, km, row, light) {
   if (km > LONGEST_SPOOL_KM) out.push(`Longer than ${LONGEST_SPOOL_KM} km: no spool holds that much. Split the route, or let the vehicle come back on a separate line.`);
   else if (km > LONGEST_PAIR_KM) out.push("Longer than 60 km: no standard transceiver pair reaches that far. Ask us first.");
   else if (km > STANDARD_OPTICS_KM) out.push("Longer than 40 km: take the long-range transceiver pair (60 km, made to order).");
-  else if (light.margin1310 < 3) out.push(`With cautious loss values ${round(light.margin1310, 1)} dB of light is left. Let us check the pair before you order.`);
+  if (km <= LONGEST_PAIR_KM && light.margin1310 < 3) out.push(`With cautious loss values ${round(light.margin1310, 1)} dB of light is left. Let us check the pair before you order.`);
   if (v.trip === "return") out.push("On the way back, keep loose fiber away from thrusters and wheels.");
   if (!withinLimit(row, v.maxWeightG)) out.push(`No standard spool of this length stays under ${v.maxWeightG} g. Ask for a bare core in your own housing.`);
   if (v.place === "water") out.push("Canister and bulkhead add weight. Both are stated in your quote.");
@@ -48,7 +48,9 @@ function run(v) {
   const all = candidates(v, km, pieces);
   const fitting = all.find((r) => withinLimit(r, v.maxWeightG));
   const row = fitting ?? all[0];
-  const light = calculateLinkBudget({ distanceKm: km, connectors: 2, splices: 2, bulkheads: v.place === "water" ? 1 : 0, budgetDb: km > STANDARD_OPTICS_KM ? 24 : 18, preset: "worst" });
+  // Light passes everything on the spool, also the part that is never laid.
+  const litKm = Math.max(km, row.holdsKm);
+  const light = calculateLinkBudget({ distanceKm: litKm, connectors: 2, splices: 2, bulkheads: v.place === "water" ? 1 : 0, budgetDb: km > STANDARD_OPTICS_KM ? 24 : 18, preset: "worst" });
   const { series } = row;
   const name = row.sku || `Series ${series} spool of ${km} km, made to order`;
   const tooLong = km > LONGEST_SPOOL_KM;
@@ -64,7 +66,7 @@ function run(v) {
     ],
     steps: warnings(v, km, row, light),
     table: spoolTable(all),
-    note: "Every spool is used once, so each run needs its own. Any length between the standard ones can be wound.",
+    note: "Every spool is used once, so each run needs its own. Any length between the standard ones can be wound. Light passes the whole spool, so the light left is counted over its full length.",
     quote: {
       label: `Get a quote for ${pieces} ${pieces === 1 ? "spool" : "spools"}`,
       href: quoteHref({ series, sku: row.sku, length: km, od: row.od, qty: `${pieces} ${pieces === 1 ? "spool" : "spools"}`, bulkhead: v.place === "water" ? "yes" : "", items: v.place === "water" ? "aramid-tether-spool" : "microfiber-spool", ref: "tool:fiber-order" }),

@@ -153,7 +153,7 @@ export const SIGNAL_MATCH = {
     { id: "serial", label: "Control or sensor data", options: SERIAL_OPTIONS, value: "none" },
     { id: "serial2", label: "Second data line", options: SERIAL_OPTIONS, value: "none", show: { serial: Object.keys(SERIAL).slice(1) } },
     { id: "video", label: "Other video", options: [["none", "None"], ["ahd", "AHD"], ["hdmi", "HDMI"], ["sdi", "SDI"], ["usb", "USB camera"]], value: "none" },
-    { id: "distanceKm", label: "Distance (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
+    { id: "distanceKm", label: "Fiber on the spool (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
     { id: "volts", label: "Supply on the vehicle (V)", max: 1000, value: 12, more: true },
     { id: "maxBoardG", label: "Heaviest board (g), 0 = no limit", max: 5000, value: 0, more: true },
   ],
