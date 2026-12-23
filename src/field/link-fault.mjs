@@ -8,8 +8,9 @@ const SHOWN = 4;
 /** Every cause whose conditions all fit, best explanation first. */
 export function likelyCauses(v) {
   const facts = { ...v, ours: UNITS[v.unit].ours ? "yes" : "no" };
-  const found = CAUSES.filter((c) => Object.entries(c.when).every(([key, any]) => any.includes(facts[key])))
-    .sort((a, b) => b.points - a.points);
+  const fits = (conditions) => Object.entries(conditions).every(([key, any]) => any.includes(facts[key]));
+  const points = (c) => c.points + (c.more && fits(c.more.when) ? c.more.points : 0);
+  const found = CAUSES.filter((c) => fits(c.when)).sort((a, b) => points(b) - points(a));
   return found.length ? found : [NOTHING_FOUND];
 }
 
@@ -51,8 +52,8 @@ export const LINK_FAULT = {
   presets: {},
   fields: [
     { id: "unit", label: "Your units", options: optionsOf(UNITS), value: "standard" },
-    { id: "power", label: "Power lights", options: [["both", "On at both ends"], ["one", "On at one end only"], ["none", "Off at both ends"]], value: "both" },
-    { id: "link", label: "Link light (SYC, FX or LINK)", options: [["off", "Off"], ["drops", "Goes on and off"], ["on", "On all the time"]], value: "off" },
+    { id: "power", label: "Power lights", options: [["both", "On at both ends"], ["one", "On at one end only"], ["none", "Off at both ends"]], value: "both", must: true },
+    { id: "link", label: "Link light (SYC, FX or LINK)", options: [["off", "Off"], ["drops", "Goes on and off"], ["on", "On all the time"]], value: "off", must: true },
     { id: "problem", label: "What does not work?", options: [["all", "Everything stops"], ["picture", "No picture"], ["quality", "Picture freezes or breaks up"], ["control", "No control"], ["data", "Network data or program"]], value: "all" },
     { id: "when", label: "When does it happen?", options: [["always", "Always"], ["moving", "When the vehicle or the fiber moves"], ["water", "Only under water"], ["load", "When motors or lights start"], ["minutes", "After some minutes"], ["cameras", "Since we added a camera"], ["shortcord", "On the bench with a short cord"]], value: "always" },
     { id: "cord", label: "Test with a short cord and attenuator", options: [["untried", "Not tried yet"], ["works", "Works"], ["fails", "Does not work either"]], value: "untried" },

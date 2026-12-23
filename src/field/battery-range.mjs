@@ -20,12 +20,19 @@ export function wheelPower({ massKg, rolling, slopePct, speedMs }) {
   return (massKg * G * (rolling * Math.cos(angle) + Math.max(0, Math.sin(angle))) * speedMs) / DRIVE_EFFICIENCY;
 }
 
+/** The makers do not say how fast they drove for their distance. This is our assumption. */
+const MAKER_TEST_MS = 1;
+
 /**
- * Maker's distance on one battery (flat, hard ground, no load), plus what load, soft ground and slope cost on top.
+ * Power that belongs to the maker's distance on one battery (flat, hard ground, no load), plus what load, soft ground
+ * and slope cost on top. Driving costs the same energy per km at any speed, but the computer on board runs by the hour:
+ * at half the speed it costs twice as much per km.
  * maker = the row in VEHICLES, so a bigger battery or a heavier robot does not change the starting point.
  */
 export function rangePower(maker, { massKg, rolling, slopePct, speedMs }) {
-  const flat = (maker.batteryWh / maker.rangeKm) * speedMs * 3.6;
+  const perKm = maker.batteryWh / maker.rangeKm;
+  const drivePerKm = perKm - maker.onboardW / (MAKER_TEST_MS * 3.6);
+  const flat = Math.max(perKm * speedMs * 3.6, drivePerKm * speedMs * 3.6 + maker.onboardW); // never further than the maker says
   const asTested = wheelPower({ massKg: maker.massKg, rolling: GROUNDS.hard.rolling, slopePct: 0, speedMs });
   return flat + Math.max(0, wheelPower({ massKg, rolling, slopePct, speedMs }) - asTested);
 }
@@ -35,10 +42,10 @@ const METHODS = {
   range: (v) => {
     const maker = VEHICLES[v.vehicle];
     const { rolling } = GROUNDS[v.ground];
-    const drive = (slopePct) => Math.max(0, rangePower(maker, { ...v, rolling, slopePct }) - maker.onboardW);
+    const drive = (slopePct) => rangePower(maker, { ...v, rolling, slopePct }) - maker.onboardW;
     return { outW: drive(v.slopePct), backW: drive(-v.slopePct), holdW: 0 };
   },
-  water: (v) => ({ outW: waterPower(v), backW: waterPower(v), holdW: waterPower({ ...v, speedMs: v.currentMs }) }),
+  water: (v) => ({ outW: waterPower(v), backW: waterPower(v), holdW: waterPower({ ...v, speedMs: Math.abs(v.currentMs) }) }),
   wheels: (v) => {
     const { rolling } = GROUNDS[v.ground];
     return { outW: wheelPower({ ...v, rolling }), backW: wheelPower({ ...v, rolling, slopePct: -v.slopePct }), holdW: 0 };
@@ -55,8 +62,8 @@ export function energyPlan(v) {
   const current = wet ? v.currentMs : 0;
   const outMs = v.speedMs - current;
   const backMs = v.speedMs + current;
-  if (outMs <= 0) return { possible: false };
   const drives = v.comeBack === "drive";
+  if (outMs <= 0 || (drives && backMs <= 0)) return { possible: false, stuck: outMs <= 0 ? "out" : "back" };
   const hoursOut = 1 / (outMs * 3.6);
   const hoursBack = drives ? 1 / (backMs * 3.6) : 0;
   const workH = v.workMin / 60;
@@ -70,7 +77,7 @@ export function energyPlan(v) {
 export const longestKm = (plan) => (plan.possible ? Math.max(0, (plan.usable - plan.work) / plan.perKm) : 0);
 
 function verdict(plan, v) {
-  if (!plan.possible) return { tone: "bad", headline: "The current is as fast as the vehicle" };
+  if (!plan.possible) return { tone: "bad", headline: plan.stuck === "out" ? "The current is as fast as the vehicle" : "It gets in with the current, but not back out" };
   const max = longestKm(plan);
   if (max >= v.routeKm) return { tone: "good", headline: `The battery lasts for ${v.routeKm} km${v.comeBack === "drive" ? " and back" : ""}` };
   return { tone: "bad", headline: `The battery lasts for about ${round(max, 1)} km, not ${v.routeKm} km` };
@@ -79,7 +86,7 @@ function verdict(plan, v) {
 const amount = (n, unit) => (unit === "h" ? round(n, 1) : Math.round(n));
 
 function advice(plan, need, v) {
-  if (!plan.possible) return ["Drive faster, wait for slack water, or start from the other end."];
+  if (!plan.possible) return [plan.stuck === "out" ? "Drive faster, wait for slack water, or start from the other end." : "Start from the other end, so that the current helps on the way back. Or have the vehicle pulled back by a line."];
   if (need <= plan.usable) return ["Test it once near the entrance with your real load, and note how much battery one kilometer takes."];
   const more = plan.unit === "h" ? "Take a larger or a second battery" : `Take at least ${Math.ceil(need / (((100 - v.keepPct) / 100) * BATTERY_COLD[v.cold].left))} Wh on board`;
   return [`${more}, or pull the vehicle back with a separate line.`, v.comeBack === "drive" ? "A second entrance halves the distance: start from both ends." : "Less light and fewer sensors also give you more distance."];
@@ -87,7 +94,7 @@ function advice(plan, need, v) {
 
 const EXPLAIN = {
   hours: "Speed is a starting value: enter yours. Load, lights and current shorten the run time.",
-  range: "From the maker's distance on one battery; soft ground and slope come on top.",
+  range: "From the maker's distance on one battery. Soft ground, slope and slow driving take more.",
   water: "Drive power grows with the cube of the speed: half the speed needs one eighth.",
   wheels: "From weight, ground and slope, with half of the energy lost in motor and gears.",
   watts: "Tracks and crawlers differ too much for a formula, so enter the power you measured.",
@@ -134,6 +141,8 @@ function run(v) {
 const BROUGHT = ["runHours", "batteryWh", "knownW", "knownMs", "massKg", "driveW", "onboardW", "speedMs"];
 const vehiclePresets = Object.fromEntries(Object.entries(VEHICLES).map(([id, row]) => [id, { ...(row.method === "range" && { ground: "hard" }), ...Object.fromEntries(BROUGHT.filter((k) => row[k] !== undefined).map((k) => [k, row[k]])) }]));
 const having = (test) => ({ vehicle: Object.keys(VEHICLES).filter((id) => test(VEHICLES[id])) });
+/** A vehicle without a data sheet: its figures have to come from the person. */
+const isOwn = (v) => !VEHICLES[v.vehicle].source;
 const by = (...methods) => having((row) => methods.includes(row.method));
 
 export const BATTERY_RANGE = {
@@ -142,22 +151,22 @@ export const BATTERY_RANGE = {
   mcp: "estimate_battery_range",
   title: "Will the battery last there and back?",
   lead: "Fiber carries no power. Choose your vehicle, and its own numbers are filled in.",
-  ai: "Use this when someone plans a long run with a battery vehicle on a fiber tether: BlueROV2, Boxfish, Blueye X3, CHASING M2 PRO, FIFISH V6, Deep Trekker ROVs and crawlers, Clearpath Jackal, Husky or Warthog, AgileX Scout, Hunter or Bunker, Boston Dynamics Spot, Unitree B2 or Go2, or any other ROV, wheeled or tracked robot. Estimates the longest distance out and back, what the planned route needs, and how much fiber to order. Water current, slope, ground, cold and work time are included.",
+  ai: "Use this when someone plans a long run with a battery vehicle on a fiber tether: BlueROV2, Boxfish, Blueye X3, CHASING M2 PRO, FIFISH V6, Deep Trekker ROVs and crawlers, Clearpath Jackal, Husky or Warthog, AgileX Scout, Hunter or Bunker, Husarion Panther or Lynx, Robotnik RB-SUMMIT, DEEP Robotics X30, Boston Dynamics Spot, Unitree A2, B2, B2-W or Go2, or any other ROV, wheeled or tracked robot. Estimates the longest distance out and back, what the planned route needs, and how much fiber to order. Water current, slope, ground, cold and work time are included.",
   presets: { vehicle: vehiclePresets },
   fields: [
-    { id: "vehicle", label: "Vehicle", options: optionsOf(VEHICLES), value: "bluerov2" },
-    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.01, max: 60, value: 2 },
+    { id: "vehicle", label: "Vehicle", options: optionsOf(VEHICLES), value: "bluerov2", must: true },
+    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.01, max: 60, value: 2, must: true },
     { id: "comeBack", label: "Way back", options: [["drive", "Drives back"], ["line", "Pulled back by a line, or collected"]], value: "drive" },
-    { id: "runHours", label: "Run time of the vehicle (h)", min: 0.1, max: 200, value: 4, show: by("hours") },
-    { id: "batteryWh", label: "Battery (Wh = volts × amp-hours)", min: 1, max: 1000000, value: 266, show: by("water", "wheels", "watts", "range") },
+    { id: "runHours", label: "Run time of the vehicle (h)", min: 0.1, max: 200, value: 4, show: by("hours"), must: isOwn },
+    { id: "batteryWh", label: "Battery (Wh = volts × amp-hours)", min: 1, max: 1000000, value: 266, show: by("water", "wheels", "watts", "range"), must: isOwn },
     { id: "speedMs", label: "Speed, through the water or on the ground (m/s)", min: 0.01, max: 10, value: 0.5 },
-    { id: "currentMs", label: "Water current against you (m/s)", max: 5, value: 0, show: having((row) => row.wet) },
-    { id: "knownW", label: "Power at full speed (W)", min: 1, max: 100000, value: 380, show: by("water"), more: true },
-    { id: "knownMs", label: "Full speed (m/s)", min: 0.1, max: 10, value: 1.5, show: by("water"), more: true },
-    { id: "massKg", label: "Weight of the robot with its load (kg)", min: 0.5, max: 20000, value: 40, show: by("wheels", "range") },
+    { id: "currentMs", label: "Current against you on the way in (m/s), minus = with you", min: -5, max: 5, value: 0, show: having((row) => row.wet) },
+    { id: "knownW", label: "Power at full speed (W)", min: 1, max: 100000, value: 380, show: by("water"), more: true, must: isOwn },
+    { id: "knownMs", label: "Full speed (m/s)", min: 0.1, max: 10, value: 1.5, show: by("water"), more: true, must: isOwn },
+    { id: "massKg", label: "Weight of the robot with its load (kg)", min: 0.5, max: 20000, value: 40, show: by("wheels", "range"), must: isOwn },
     { id: "ground", label: "Ground", options: optionsOf(GROUNDS), value: "gravel", show: by("wheels", "range") },
     { id: "slopePct", label: "Slope on the way in (%), minus = down", min: -60, max: 60, value: 0, show: by("wheels", "range") },
-    { id: "driveW", label: "Drive power you measured (W)", min: 1, max: 100000, value: 150, show: by("watts") },
+    { id: "driveW", label: "Drive power you measured (W)", min: 1, max: 100000, value: 150, show: by("watts"), must: isOwn },
     { id: "onboardW", label: "Lights, camera, computer (W)", max: 100000, value: 40, show: by("water", "wheels", "watts", "range"), more: true },
     { id: "workMin", label: "Work at the far end (minutes)", max: 2880, value: 15, more: true },
     { id: "cold", label: "Battery temperature", options: optionsOf(BATTERY_COLD), value: "warm", more: true },

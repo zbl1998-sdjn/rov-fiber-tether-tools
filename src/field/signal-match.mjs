@@ -1,34 +1,60 @@
 /** Which transceiver pair carries these signals? Checks every pair and says why one does not fit. */
 import { calculateLinkBudget } from "../calc-core.mjs";
 import { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } from "./traits.mjs";
-import { optionsOf, quoteHref, round } from "./kit.mjs";
+import { isGiven, optionsOf, quoteHref, round } from "./kit.mjs";
 
 const LINE_MBPS = 100;
 /** Planning limit for a 100 Mbit/s line that also carries control data. */
 const USABLE_MBPS = 70;
 
-const SERIAL = { none: "", sbus: "SBUS or CRSF", ttl: "UART or TTL", rs485: "RS485 or Modbus RTU", rs232: "RS232" };
-const VIDEO = { none: "", ahd: "AHD camera", hdmi: "HDMI", sdi: "SDI" };
+const SERIAL = { none: "", sbus: "SBUS or CRSF", ttl: "UART or TTL", rs485: "RS485 or Modbus RTU", rs232: "RS232", can: "CAN bus" };
+const SERIAL_OPTIONS = [["none", "None, or over the network"], ...Object.entries(SERIAL).slice(1)];
+const VIDEO = { none: "", ahd: "AHD camera", hdmi: "HDMI", sdi: "SDI", usb: "USB camera" };
+/** These reach the fiber as network video, so they need a network port and its bit rate. */
+const TO_NETWORK = { hdmi: "an encoder", sdi: "an encoder", usb: "a small computer" };
+const ENCODED_MBPS = CAMERAS.hd.mbps;
 
-const demand = (v) => ({ mbps: round(v.ipCams * v.camMbps + v.dataMbps, 1), network: v.ipCams > 0 || v.dataMbps > 0 });
+const linesOf = (v) => [v.serial, v.serial === "none" ? "none" : v.serial2].filter((kind) => kind !== "none");
+/** CAN goes through a gateway into the network port, the other kinds need a data channel of their own. */
+const channelsOf = (v) => linesOf(v).filter((kind) => kind !== "can");
+
+function demand(v) {
+  const converted = Object.hasOwn(TO_NETWORK, v.video);
+  return {
+    mbps: round(v.ipCams * v.camMbps + v.dataMbps + (converted ? ENCODED_MBPS : 0), 1),
+    network: v.ipCams > 0 || v.dataMbps > 0 || converted || linesOf(v).includes("can"),
+  };
+}
+
+function judgeNetwork(pair, { network, mbps }, analogCams, { no, ask }) {
+  if (!network) return;
+  if (pair.ethernet === "no") { no.push("no network port"); return; }
+  if (pair.ethernet === "option") ask.push("network port is an option");
+  if (mbps > LINE_MBPS) no.push(`${LINE_MBPS} Mbit/s line`);
+  else if (mbps > USABLE_MBPS) ask.push("network almost full");
+  if (analogCams > 0 && pair.together === "ask") ask.push("network and analog video at the same time");
+}
+
+function judgeSerial(pair, channels, { no, ask }) {
+  for (const kind of new Set(channels)) {
+    if (pair.serial.includes(kind)) continue;
+    if (pair.serialOption?.includes(kind)) ask.push(`${SERIAL[kind]} is an option`);
+    else no.push(`no ${SERIAL[kind]}`);
+  }
+  if (channels.length > 1) (pair.custom && pair.serial.length > 2 ? ask : no).push(pair.custom && pair.serial.length > 2 ? "two data channels" : "one data channel at most");
+}
 
 /** no = cannot do it; ask = we confirm it first. */
 export function judgePair(pair, v) {
-  const { network, mbps } = demand(v);
-  const no = [];
-  const ask = [];
-  if (network && pair.ethernet === "no") no.push("no network port");
-  if (network && pair.ethernet === "option") ask.push("network port is an option");
-  if (network && pair.ethernet !== "no" && mbps > LINE_MBPS) no.push(`${LINE_MBPS} Mbit/s line`);
-  else if (network && pair.ethernet !== "no" && mbps > USABLE_MBPS) ask.push("network almost full");
-  if (v.analogCams > pair.analog) no.push(`${pair.analog} analog camera at most`);
-  if (network && v.analogCams > 0 && pair.together === "ask") ask.push("network and analog video at the same time");
-  if (v.serial !== "none" && !pair.serial.includes(v.serial)) (pair.serialOption?.includes(v.serial) ? ask : no).push(pair.serialOption?.includes(v.serial) ? `${SERIAL[v.serial]} is an option` : `no ${SERIAL[v.serial]}`);
-  if (v.distanceKm > pair.rangeKm) no.push(`rated for ${pair.rangeKm} km`);
-  if (v.maxBoardG > 0 && pair.boardG && pair.boardG > v.maxBoardG) no.push(`board weighs ${pair.boardG} g`);
-  if (v.maxBoardG > 0 && !pair.boardG) ask.push("board weight");
-  if (pair.custom) ask.push("made to order");
-  return { no, ask };
+  const out = { no: [], ask: [] };
+  judgeNetwork(pair, demand(v), v.analogCams, out);
+  if (v.analogCams > pair.analog) out.no.push(`${pair.analog} analog camera at most`);
+  judgeSerial(pair, channelsOf(v), out);
+  if (v.distanceKm > pair.rangeKm) out.no.push(`rated for ${pair.rangeKm} km`);
+  if (v.maxBoardG > 0 && pair.boardG && pair.boardG > v.maxBoardG) out.no.push(`board weighs ${pair.boardG} g`);
+  if (v.maxBoardG > 0 && !pair.boardG) out.ask.push("board weight");
+  if (pair.custom) out.ask.push("made to order");
+  return out;
 }
 
 /** A network port nobody needs counts a little against a pair, a missing one counts extra. */
@@ -42,22 +68,25 @@ const lightLeft = (pair, distanceKm) => calculateLinkBudget({ distanceKm, connec
 function extras(v, mbps) {
   const out = [];
   if (mbps > USABLE_MBPS) out.push(`${mbps} Mbit/s is too much for one 100 Mbit/s line. Lower the bit rate of the cameras, or use your own gigabit BiDi converters (single-mode, 1310/1550 nm) with our fiber.`);
-  if (v.video === "hdmi" || v.video === "sdi") out.push(`${VIDEO[v.video]} is not standard. Turn it into network video with an encoder, or use your own ${VIDEO[v.video]} converter with our fiber.`);
+  if (TO_NETWORK[v.video]) out.push(`${VIDEO[v.video]} is not standard. Turn it into network video with ${TO_NETWORK[v.video]} on the vehicle; ${ENCODED_MBPS} Mbit/s are counted for it.${v.video === "usb" ? "" : ` Or use your own ${VIDEO[v.video]} converter with our fiber.`}`);
   if (v.video === "ahd") out.push("AHD is not the same as analog CVBS. Tell us the camera model, and we confirm the input first.");
+  if (linesOf(v).includes("can")) out.push("CAN is not standard. Put a CAN-to-Ethernet gateway at both ends, or ask us for a board made to order.");
   if (v.volts < SUPPLY_VOLTS.min || v.volts > SUPPLY_VOLTS.max) out.push(`Our units take DC ${SUPPLY_VOLTS.min}–${SUPPLY_VOLTS.max} V. Your ${v.volts} V supply needs a converter in between.`);
   return out;
 }
 
+const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 const listed = (v) => [
-  v.ipCams && `${v.ipCams} IP camera${v.ipCams > 1 ? "s" : ""}`,
+  v.ipCams && plural(v.ipCams, "IP camera"),
   v.dataMbps && `${v.dataMbps} Mbit/s network data`,
-  v.analogCams && `${v.analogCams} analog camera${v.analogCams > 1 ? "s" : ""}`,
-  SERIAL[v.serial],
+  v.analogCams && plural(v.analogCams, "analog camera"),
+  ...linesOf(v).map((kind) => SERIAL[kind]),
   VIDEO[v.video],
 ].filter(Boolean).join(", ");
 
 function verdict(best, blocked) {
-  if (best.no.length || blocked) return { tone: "warn", headline: best.no.length ? "No standard pair does all of this" : "Possible, with a change" };
+  if (best.no.length) return { tone: "warn", headline: "No standard pair does all of this" };
+  if (blocked) return { tone: "warn", headline: "Possible, with a change" };
   return best.ask.length ? { tone: "warn", headline: `${best.pair.name}, after a check` } : { tone: "good", headline: `Take the ${best.pair.name.toLowerCase()}` };
 }
 
@@ -70,9 +99,8 @@ function run(v) {
   const more = extras(v, mbps);
   const light = lightLeft(best.pair, v.distanceKm);
   const signals = listed(v) || "no signals yet";
-  const head = verdict(best, more.length > 0);
   return {
-    ...head,
+    ...verdict(best, more.length > 0),
     kpis: [
       ["Vehicle side", best.pair.vehicle || best.pair.topside],
       ["Surface side", best.pair.topside],
@@ -92,17 +120,28 @@ function run(v) {
   };
 }
 
+/** Someone who lists other signals and no IP camera has none. A typed bit rate is not one of the usual pictures. */
+function onlyNamed(input) {
+  const named = (...ids) => ids.some((id) => isGiven(input[id]));
+  return {
+    ...(named("analogCams", "sensor", "dataMbps", "serial", "video") && !named("ipCams", "camera", "camMbps") && { ipCams: 0 }),
+    ...(named("camMbps") && !named("camera") && { camera: "own" }),
+    ...(named("dataMbps") && !named("sensor") && { sensor: "own" }),
+  };
+}
+
 export const SIGNAL_MATCH = {
   id: "signal-match",
   page: "/products/industrial-optical-transceivers/",
   mcp: "match_transceivers",
   title: "Which transceiver pair fits your signals?",
   lead: "Enter what goes in at the vehicle. Every pair is checked, with the reason if one does not fit.",
-  ai: "Use this when someone lists cameras, sonar or control signals and wants to know which fiber transceiver or media converter pair carries them. Knows the network load of common cameras, sonars and LiDARs (Ping360, Livox Mid-360, VLP-16, Ouster OS1). Checks network load, light budget, analog video, serial type, distance, supply voltage and board weight for each pair.",
+  ai: "Use this when someone lists cameras, sonar or control signals and wants to know which fiber transceiver or media converter pair carries them. Knows the network load of common cameras, sonars and LiDARs (Ping360, Livox Mid-360, VLP-16, Ouster OS1). Checks network load, light budget, analog, HDMI, SDI and USB video, serial type (SBUS, CRSF, UART, RS485, RS232, CAN), distance, supply voltage and board weight for each pair.",
   presets: {
     camera: Object.fromEntries(Object.entries(CAMERAS).map(([id, c]) => [id, { camMbps: c.mbps }])),
     sensor: Object.fromEntries(Object.entries(SENSORS).map(([id, c]) => [id, { dataMbps: c.mbps }])),
   },
+  complete: onlyNamed,
   foldRest: true,
   fields: [
     { id: "ipCams", label: "IP cameras", max: 50, step: 1, value: 1 },
@@ -111,8 +150,9 @@ export const SIGNAL_MATCH = {
     { id: "sensor", label: "Sonar or LiDAR", options: optionsOf(SENSORS), value: "none" },
     { id: "dataMbps", label: "Its network data (Mbit/s)", max: 10000, value: 0 },
     { id: "analogCams", label: "Analog cameras (CVBS)", max: 20, step: 1, value: 0 },
-    { id: "serial", label: "Control or sensor data", options: [["none", "None, or over the network"], ["sbus", "SBUS or CRSF"], ["ttl", "UART or TTL"], ["rs485", "RS485 or Modbus RTU"], ["rs232", "RS232"]], value: "none" },
-    { id: "video", label: "Other video", options: [["none", "None"], ["ahd", "AHD"], ["hdmi", "HDMI"], ["sdi", "SDI"]], value: "none" },
+    { id: "serial", label: "Control or sensor data", options: SERIAL_OPTIONS, value: "none" },
+    { id: "serial2", label: "Second data line", options: SERIAL_OPTIONS, value: "none", show: { serial: Object.keys(SERIAL).slice(1) } },
+    { id: "video", label: "Other video", options: [["none", "None"], ["ahd", "AHD"], ["hdmi", "HDMI"], ["sdi", "SDI"], ["usb", "USB camera"]], value: "none" },
     { id: "distanceKm", label: "Distance (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
     { id: "volts", label: "Supply on the vehicle (V)", max: 1000, value: 12, more: true },
     { id: "maxBoardG", label: "Heaviest board (g), 0 = no limit", max: 5000, value: 0, more: true },

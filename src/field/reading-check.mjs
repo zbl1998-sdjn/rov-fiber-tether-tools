@@ -1,6 +1,6 @@
 /** Is a loss reading normal for this fiber and length? Works for an OTDR, a light source with power meter, or plain dB. */
 import { FIBERS, GROUP_INDEX, PART_LIMITS } from "./traits.mjs";
-import { optionsOf, quoteHref, round } from "./kit.mjs";
+import { isGiven, optionsOf, quoteHref, round } from "./kit.mjs";
 
 const WAVES = [1310, 1550];
 /** Clearly below what the glass itself loses: the setup of the measurement is wrong, not the fiber too good. */
@@ -76,7 +76,7 @@ function run(v) {
     kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`], [`Limit at ${r.nm} nm`, `${r.high} dB`]]),
     steps: ["short", "long"].includes(kind) ? [`Set the group index to ${GROUP_INDEX[1310]} at 1310 nm or ${GROUP_INDEX[1550]} at 1550 nm.`, steps[1]] : steps,
     table: { head: ["Wavelength", "You measured", "Usual", "Limit"], rows: rows.map((r) => [`${r.nm} nm`, `${r.loss} dB`, `about ${r.typical} dB`, `${r.high} dB`]) },
-    note: `${fiber.name}: ${fiber.limit1310} dB/km at 1310 nm and ${fiber.limit1550} dB/km at 1550 nm. Plugs count up to ${PART_LIMITS.connectorDb} dB a pair, splices up to ${PART_LIMITS.spliceDb} dB (ANSI/TIA-568.3).`,
+    note: `${fiber.name}: ${rows.map((r) => `${fiber[`limit${r.nm}`]} dB/km at ${r.nm} nm`).join(" and ")}. Plugs count up to ${PART_LIMITS.connectorDb} dB a pair, splices up to ${PART_LIMITS.spliceDb} dB (ANSI/TIA-568.3).`,
     quote: {
       label: lost ? "Get a quote for a replacement" : ours ? "Send us the reading" : "Compare with our fiber",
       href: quoteHref({ series, length: v.lengthKm, notes: `Reading: ${record}, ${v.lengthKm} km, ${fiber.name}. Result: ${headline}.`, ref: "tool:reading-check" }),
@@ -86,6 +86,13 @@ function run(v) {
 }
 
 const wave = (nm) => ({ waves: ["both", String(nm)] });
+const readAt = (input, nm) => [`loss${nm}`, `sent${nm}`, `got${nm}`].some((id) => isGiven(input[id]));
+
+/** Readings at one wavelength only: judge that one. Our example must never stand in for a reading. */
+function onlyMeasured(input) {
+  const [at1310, at1550] = WAVES.map((nm) => readAt(input, nm));
+  return at1310 === at1550 ? {} : { waves: at1310 ? "1310" : "1550" };
+}
 
 export const READING_CHECK = {
   id: "reading-check",
@@ -95,19 +102,20 @@ export const READING_CHECK = {
   lead: "Check a new spool on the day it arrives, or a fiber that went through a job.",
   ai: "Use this when someone has measured a fiber and wants to know whether the loss is normal. Takes an OTDR result, power meter values in dBm or a loss in dB, compares them with the limit for that fiber and length, and tells a dirty plug from a tight bend or a break.",
   presets: {},
+  complete: onlyMeasured,
   fields: [
-    { id: "fiber", label: "Fiber", options: optionsOf(FIBERS), value: "U" },
-    { id: "own1310", label: "Limit at 1310 nm (dB/km)", min: 0.1, max: 5, value: 0.4, show: { fiber: ["OWN"] } },
-    { id: "own1550", label: "Limit at 1550 nm (dB/km)", min: 0.1, max: 5, value: 0.3, show: { fiber: ["OWN"] } },
+    { id: "fiber", label: "Fiber", options: optionsOf(FIBERS), value: "U", must: true },
+    { id: "own1310", label: "Limit at 1310 nm (dB/km)", min: 0.1, max: 5, value: 0.4, show: { fiber: ["OWN"], ...wave(1310) }, must: true },
+    { id: "own1550", label: "Limit at 1550 nm (dB/km)", min: 0.1, max: 5, value: 0.3, show: { fiber: ["OWN"], ...wave(1550) }, must: true },
     { id: "method", label: "Measured with", options: [["otdr", "OTDR"], ["loss", "Loss tester, result in dB"], ["meter", "Light source and power meter, in dBm"]], value: "otdr" },
     { id: "waves", label: "Wavelength", options: [["both", "1310 and 1550 nm"], ["1310", "1310 nm only"], ["1550", "1550 nm only"]], value: "both" },
-    { id: "lengthKm", label: "Fiber length (km, or write miles)", type: "length", min: 0.01, max: 200, value: 10 },
-    { id: "loss1310", label: "Total loss at 1310 nm (dB)", max: 100, value: 3.9, show: { method: ["otdr", "loss"], ...wave(1310) } },
-    { id: "loss1550", label: "Total loss at 1550 nm (dB)", max: 100, value: 2.4, show: { method: ["otdr", "loss"], ...wave(1550) } },
-    { id: "sent1310", label: "Reference at 1310 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1310) } },
-    { id: "got1310", label: "Received at 1310 nm (dBm)", min: -100, max: 30, value: -8.9, show: { method: ["meter"], ...wave(1310) } },
-    { id: "sent1550", label: "Reference at 1550 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1550) } },
-    { id: "got1550", label: "Received at 1550 nm (dBm)", min: -100, max: 30, value: -7.4, show: { method: ["meter"], ...wave(1550) } },
+    { id: "lengthKm", label: "Fiber length (km, or write miles)", type: "length", min: 0.01, max: 200, value: 10, must: true },
+    { id: "loss1310", label: "Total loss at 1310 nm (dB)", max: 100, value: 3.9, show: { method: ["otdr", "loss"], ...wave(1310) }, must: true },
+    { id: "loss1550", label: "Total loss at 1550 nm (dB)", max: 100, value: 2.4, show: { method: ["otdr", "loss"], ...wave(1550) }, must: true },
+    { id: "sent1310", label: "Reference at 1310 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1310) }, must: true },
+    { id: "got1310", label: "Received at 1310 nm (dBm)", min: -100, max: 30, value: -8.9, show: { method: ["meter"], ...wave(1310) }, must: true },
+    { id: "sent1550", label: "Reference at 1550 nm (dBm)", min: -70, max: 30, value: -5, show: { method: ["meter"], ...wave(1550) }, must: true },
+    { id: "got1550", label: "Received at 1550 nm (dBm)", min: -100, max: 30, value: -7.4, show: { method: ["meter"], ...wave(1550) }, must: true },
     { id: "seenKm", label: "End of the fiber in the OTDR (km), 0 = not noted", max: 200, value: 0, show: { method: ["otdr"] }, more: true },
     { id: "connectors", label: "Plug pairs in the measurement", max: 20, step: 1, value: 1, more: true },
     { id: "splices", label: "Splices", max: 100, step: 1, value: 0, more: true },

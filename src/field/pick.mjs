@@ -4,7 +4,8 @@ import { factoryTime, kg } from "../spool-order.mjs";
 
 const ARAMID_DRY = SERIES_A_TABLE.filter((r) => r.sku === "OPYR-A03-AR");
 const GRAY = SERIES_A_TABLE.filter((r) => r.sku !== "OPYR-A03-AR");
-const U_CABLE = { "0.50": { gPerKm: 248, breaks: "150 N" }, "0.65": { gPerKm: 430, breaks: "200 N" } };
+/** Our underwater cables by diameter. */
+export const U_CABLE = { "0.50": { gPerKm: 248, breaksN: 150 }, "0.65": { gPerKm: 430, breaksN: 200 } };
 
 const DRY = [
   { series: "R", table: SERIES_R_TABLE, trait: "−40 to +85 °C, breaks at 60 N", made: true },
@@ -22,9 +23,10 @@ export function drySpools(km, pieces = 1) {
   });
 }
 
+export const LONGEST_SPOOL_KM = 100;
 /** Longer than the catalog: the long gray spool up to 100 km, or a spool wound to order. */
 const ORDERED = { R: "Black shell up to +85 °C, made to order", A: "Long gray spool, made to order", U: "Longer canister, made to order" };
-export const madeToOrder = (series, km) => ({ series, sku: series === "A" && km > 60 ? "OPYR-A-EXT" : "", holdsKm: km, weight: "In your quote", weightG: 0, size: "In your quote", trait: ORDERED[series], time: "In your quote" });
+export const madeToOrder = (series, km) => ({ series, sku: series === "A" && km > 60 && km <= LONGEST_SPOOL_KM ? "OPYR-A-EXT" : "", holdsKm: km, weight: "In your quote", weightG: 0, size: "In your quote", trait: ORDERED[series], time: "In your quote" });
 
 /** The aramid-coated dry spool. Only 3 km is in the catalog; longer ones are made to order. */
 export function aramidSpool(km) {
@@ -41,7 +43,7 @@ export function canisters(km) {
     const sku = holds ? `OPYR-U${String(holds).padStart(2, "0")}-${od === "0.65" ? "65" : "50"}` : "";
     const envelope = SERIES_U_ENVELOPES.find((e) => e.sku === sku);
     const grams = Math.round((holds ?? km) * cable.gPerKm);
-    return { series: "U", od, sku, holdsKm: holds ?? km, weight: `${kg(grams, 10)} cable`, weightG: grams, size: envelope ? `${envelope.sizeMm.join(" × ")} mm` : "In your quote", trait: `${od} mm cable, breaks above ${cable.breaks}${holds ? "" : ", made to order"}`, time: "In your quote" };
+    return { series: "U", od, sku, holdsKm: holds ?? km, weight: `${kg(grams, 10)} cable`, weightG: grams, size: envelope ? `${envelope.sizeMm.join(" × ")} mm` : "In your quote", trait: `${od} mm cable, breaks above ${cable.breaksN} N${holds ? "" : ", made to order"}`, time: "In your quote" };
   });
 }
 

@@ -6,6 +6,15 @@ import { SENSORS, VEHICLES } from "../src/field/traits.mjs";
 
 const near = (a, b, tolerance = 0.01) => assert.ok(Math.abs(a - b) <= Math.abs(b) * tolerance, `${a} is not close to ${b}`);
 
+const LEAST = {
+  "fiber-order": { place: "water", routeKm: 3 },
+  "route-pull": { route: "water", lengthKm: 2, ownOdMm: 6, ownGPerM: 40, pullN: 100, cable: "copper-76", puller: "bluerov2" },
+  "signal-match": {},
+  "battery-range": { vehicle: "bluerov2", routeKm: 2, runHours: 3, batteryWh: 500, knownW: 300, knownMs: 1.5, massKg: 40, driveW: 100 },
+  "link-fault": { power: "both", link: "off" },
+  "reading-check": { fiber: "U", lengthKm: 10, loss1310: 3.9, loss1550: 2.4, sent1310: -5, got1310: -9, sent1550: -5, got1550: -7, own1310: 0.4, own1550: 0.3 },
+};
+
 test("cable pull: published example with 750 ft and three bends of 90 degrees gives 8,007 lb", () => {
   // https://www.ecmweb.com/content/article/20896918/simple-calculations-for-cable-pulling
   const legs = [[10, 90], [75, 90], [635, 90], [30, 0]].map(([lengthM, bendDeg]) => ({ lengthM, bendDeg }));
@@ -23,7 +32,7 @@ test("battery: BlueROV2 light use, Jackal run time, Scout and Hunter distance as
   const hours = 231 / (waterPower(bluerov2) + bluerov2.onboardW);
   assert.ok(hours > 3.2 && hours <= 4);
   near(270 / (wheelPower({ massKg: 17, rolling: 0.08, slopePct: 0, speedMs: 1 }) + 40), 4, 0.1);
-  const terms = { comeBack: "line", workMin: 0, keepPct: 0 };
+  const terms = { routeKm: 5, comeBack: "line", workMin: 0, keepPct: 0 };
   near(calculate("battery-range", { vehicle: "scout", ...terms }).data.maxOneWayKm, 15);
   near(calculate("battery-range", { vehicle: "hunter", ...terms }).data.maxOneWayKm, 22);
 });
@@ -54,12 +63,14 @@ test("every option and every limit gives a clean answer, wrong values are refuse
   for (const tool of FIELD_TOOLS) {
     for (const f of tool.fields) {
       for (const v of f.options ? f.options.map(([id]) => id) : [f.min ?? 0, f.max].filter((n) => n !== undefined)) {
-        const r = calculate(tool.id, { [f.id]: v });
+        const r = calculate(tool.id, { ...LEAST[tool.id], [f.id]: v });
         assert.ok(!/NaN|Infinity|undefined/.test(JSON.stringify({ ...r, input: undefined })), `${tool.id} ${f.id}=${v}`);
       }
     }
     assert.throws(() => calculate(tool.id, { nonsense: 1 }), /nonsense/);
   }
-  assert.throws(() => calculate("battery-range", { routeKm: 900 }), /routeKm/);
+  assert.throws(() => calculate("battery-range", { vehicle: "husky", routeKm: 900 }), /routeKm/);
+  assert.throws(() => calculate("reading-check", { fiber: "R", lengthKm: 5 }), /Missing: loss1310, loss1550/);
+  assert.equal(calculate("route-pull", { route: "pipe", lengthKm: 0.3 }).assumed.bends, 4);
   assert.throws(() => calculate("time-machine"), /Unknown calculator/);
 });

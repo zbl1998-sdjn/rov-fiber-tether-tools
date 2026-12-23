@@ -10,7 +10,7 @@ function control(f, value) {
 
 export function formHtml(tool, values) {
   const shown = new Set(shownFields(tool, values).map((f) => f.id));
-  const row = (f) => `<label class="field-row" data-f="${f.id}"${shown.has(f.id) ? "" : " hidden"}><span>${esc(f.label)}</span>${control(f, values[f.id])}</label>`;
+  const row = (f) => `<label class="field-row" data-f="${f.id}"${shown.has(f.id) ? "" : " hidden"}><span>${esc(f.label)}</span><small data-remark hidden></small>${control(f, values[f.id])}</label>`;
   const grid = (fields) => `<div class="ft-grid">${fields.map(row).join("")}</div>`;
   const rest = tool.fields.filter((f) => f.more);
   return `${grid(tool.fields.filter((f) => !f.more))}${rest.length ? `<details class="cp-more"${tool.foldRest ? "" : " open"}><summary>More values</summary>${grid(rest)}</details>` : ""}`;

@@ -1,7 +1,7 @@
 /** How much fiber to order, on which spool, and how many. */
 import { calculateLinkBudget } from "../calc-core.mjs";
 import { quoteHref, round } from "./kit.mjs";
-import { STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } from "./pick.mjs";
+import { LONGEST_SPOOL_KM, STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } from "./pick.mjs";
 
 const LONGEST_PAIR_KM = 60;
 
@@ -32,7 +32,8 @@ const withinLimit = (row, limitG) => !limitG || !row.weightG || row.weightG <= l
 
 function warnings(v, km, row, light) {
   const out = [];
-  if (km > LONGEST_PAIR_KM) out.push("Longer than 60 km: no standard transceiver pair reaches that far. Ask us first.");
+  if (km > LONGEST_SPOOL_KM) out.push(`Longer than ${LONGEST_SPOOL_KM} km: no spool holds that much. Split the route, or let the vehicle come back on a separate line.`);
+  else if (km > LONGEST_PAIR_KM) out.push("Longer than 60 km: no standard transceiver pair reaches that far. Ask us first.");
   else if (km > STANDARD_OPTICS_KM) out.push("Longer than 40 km: take the long-range transceiver pair (60 km, made to order).");
   else if (light.margin1310 < 3) out.push(`With cautious loss values ${round(light.margin1310, 1)} dB of light is left. Let us check the pair before you order.`);
   if (v.trip === "return") out.push("On the way back, keep loose fiber away from thrusters and wheels.");
@@ -50,9 +51,10 @@ function run(v) {
   const light = calculateLinkBudget({ distanceKm: km, connectors: 2, splices: 2, bulkheads: v.place === "water" ? 1 : 0, budgetDb: km > STANDARD_OPTICS_KM ? 24 : 18, preset: "worst" });
   const { series } = row;
   const name = row.sku || `Series ${series} spool of ${km} km, made to order`;
+  const tooLong = km > LONGEST_SPOOL_KM;
   return {
-    tone: !fitting || light.margin1310 < 3 ? "warn" : "good",
-    headline: `Order ${pieces} × ${name}`,
+    tone: tooLong ? "bad" : !fitting || light.margin1310 < 3 ? "warn" : "good",
+    headline: tooLong ? `${km} km does not fit on one spool` : `Order ${pieces} × ${name}`,
     kpis: [
       ["Fiber for one run", `${km} km`],
       ["Spools", `${v.runs} for the job, ${v.spares} spare`],
@@ -79,9 +81,9 @@ export const FIBER_ORDER = {
   lead: "Route, detours, way back and spares in one go. You get the spool and the number of pieces.",
   ai: "Use this when someone asks how much fiber or how many spools a job needs. Adds shaft, detours, the way back, reserve and spares, then names the matching spool for the place (under water, dry, hot, lightweight, rough walls) with weight, size and factory time.",
   fields: [
-    { id: "place", label: "Where will it work?", options: PLACES, value: "water" },
+    { id: "place", label: "Where will it work?", options: PLACES, value: "water", must: true },
     { id: "walls", label: "Walls and edges", options: [["smooth", "Smooth or open water"], ["rough", "Old concrete, steel or rock"]], value: "smooth", show: { place: ["water"] } },
-    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.05, max: 100, value: 3 },
+    { id: "routeKm", label: "Distance one way (km, or write miles)", type: "length", min: 0.05, max: 100, value: 3, must: true },
     { id: "extraM", label: "Shaft, depth and detours (m)", max: 20000, value: 100 },
     { id: "trip", label: "Way back", options: [["oneway", "One way, or pulled back by a line"], ["return", "Drives back and keeps laying fiber"]], value: "oneway" },
     { id: "reservePct", label: "Reserve (%)", max: 100, value: 10, more: true },

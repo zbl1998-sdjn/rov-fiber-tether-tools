@@ -1,6 +1,6 @@
 {
   "name": "rov-fiber-tether-tools",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether: fiber length, cable drag, transceivers, battery range, link faults and loss readings.",
   "type": "module",
   "exports": { ".": "./index.mjs" },

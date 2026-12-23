@@ -47,20 +47,27 @@ export const ROUTES = {
 /** kg per cubic meter. */
 export const WATERS = { fresh: { name: "Fresh water", density: 1000 }, sea: { name: "Sea water", density: 1025 } };
 
-/** How hard a vehicle can pull, in newtons. ground: half of its own weight, a planning value for firm ground. */
+/**
+ * How hard a vehicle can pull, in newtons. massKg: a ground robot, its pull is half of its weight (a planning value for firm
+ * ground) and a climb takes part of it. fullMs: full speed of an ROV without cable, there the water takes all of its thrust.
+ * place: where it can work. Makers that publish no thrust are not listed.
+ */
 export const PULLERS = {
-  bluerov2: { name: "BlueROV2, 9 kgf forward", pullN: 88 },
-  m2max: { name: "CHASING M2 PRO MAX, 5.7 kgf forward", pullN: 56 },
-  "scout-mini": { name: "AgileX Scout Mini, 26 kg", pullN: 127, ground: true },
-  jackal: { name: "Clearpath Jackal, 17 kg", pullN: 83, ground: true },
-  "husky-a200": { name: "Clearpath Husky A200, 50 kg", pullN: 245, ground: true },
-  husky: { name: "Clearpath Husky A300, 80 kg", pullN: 392, ground: true },
-  scout: { name: "AgileX Scout 2.0, 68 kg", pullN: 333, ground: true },
-  hunter: { name: "AgileX Hunter 2.0, 70 kg", pullN: 343, ground: true },
-  bunker: { name: "AgileX Bunker or Bunker Pro, tracked, 150 kg", pullN: 735, ground: true },
-  warthog: { name: "Clearpath Warthog, 280 kg", pullN: 1373, ground: true },
-  crawler: { name: "Pipe crawler of about 60 kg", pullN: 294, ground: true },
-  own: { name: "My own vehicle", pullN: 100 },
+  bluerov2: { name: "BlueROV2, 9 kgf forward", pullN: 88, fullMs: 1.5, place: "water", source: "https://bluerobotics.com/store/rov/bluerov2/" },
+  m2max: { name: "CHASING M2 PRO MAX, 5.7 kgf forward", pullN: 56, fullMs: 1.5, place: "water", source: "https://geoshop.gr/wp-content/uploads/2024/01/CHASING-M2-PRO-MAX-V1.0_EN_c.pdf" },
+  "scout-mini": { name: "AgileX Scout Mini, 26 kg", pullN: 127, massKg: 26, place: "dry" },
+  jackal: { name: "Clearpath Jackal, 17 kg", pullN: 83, massKg: 17, place: "dry" },
+  lynx: { name: "Husarion Lynx, 40 kg", pullN: 196, massKg: 40, place: "dry" },
+  "husky-a200": { name: "Clearpath Husky A200, 50 kg", pullN: 245, massKg: 50, place: "dry" },
+  "bunker-mini": { name: "AgileX Bunker Mini, tracked, 55 kg", pullN: 270, massKg: 55, place: "dry" },
+  panther: { name: "Husarion Panther, 55 kg", pullN: 270, massKg: 55, place: "dry" },
+  husky: { name: "Clearpath Husky A300, 80 kg", pullN: 392, massKg: 80, place: "dry" },
+  scout: { name: "AgileX Scout 2.0, 68 kg", pullN: 333, massKg: 68, place: "dry" },
+  hunter: { name: "AgileX Hunter 2.0, 70 kg", pullN: 343, massKg: 70, place: "dry" },
+  bunker: { name: "AgileX Bunker or Bunker Pro, tracked, 150 kg", pullN: 735, massKg: 150, place: "dry" },
+  warthog: { name: "Clearpath Warthog, 280 kg", pullN: 1373, massKg: 280, place: "dry" },
+  crawler: { name: "Pipe crawler of about 60 kg", pullN: 294, massKg: 60, place: "both" },
+  own: { name: "My own vehicle", pullN: 100, fullMs: 0, place: "both" },
 };
 
 /**
@@ -98,6 +105,12 @@ export const VEHICLES = {
   bunker: { name: "AgileX Bunker, tracked, 30 Ah (2 h)", method: "hours", wet: false, runHours: 2, speedMs: 1, source: `${TROSSEN}bunker_docs/specifications.html` },
   "bunker-pro": { name: "AgileX Bunker Pro, tracked (3 h)", method: "hours", wet: false, runHours: 3, speedMs: 1, source: `${TROSSEN}bunker_pro_docs/specifications.html` },
   spot: { name: "Boston Dynamics Spot (1.5 h)", method: "hours", wet: false, runHours: 1.5, speedMs: 1, source: "https://bostondynamics.com/wp-content/uploads/2020/10/spot-specifications.pdf" },
+  panther: { name: "Husarion Panther, one battery (3.5–8 h)", method: "hours", wet: false, runHours: 3.5, speedMs: 1, source: "https://husarion.com/manuals/panther/overview/" },
+  lynx: { name: "Husarion Lynx (4.5–9 h)", method: "hours", wet: false, runHours: 4.5, speedMs: 1, source: "https://husarion.com/manuals/lynx/overview/" },
+  "rb-summit": { name: "Robotnik RB-SUMMIT (up to 7 h)", method: "hours", wet: false, runHours: 7, speedMs: 1, source: "https://robotnik.eu/products/mobile-robots/rb-summit/" },
+  x30: { name: "DEEP Robotics X30 with 20 kg load (2.5 h)", method: "hours", wet: false, runHours: 2.5, speedMs: 1, source: "https://www.deeprobotics.cn/en/index/product3.html" },
+  "unitree-a2": { name: "Unitree A2 with 25 kg load (over 3 h)", method: "hours", wet: false, runHours: 3, speedMs: 1, source: "https://www.unitree.com/A2" },
+  "unitree-b2w": { name: "Unitree B2-W on wheels (about 30 km)", method: "range", wet: false, batteryWh: 2000, rangeKm: 30, massKg: 85, onboardW: 60, speedMs: 1, source: "https://www.unitree.com/b2-w" },
   "unitree-b2": { name: "Unitree B2 with 20 kg load (over 4 h)", method: "hours", wet: false, runHours: 4, speedMs: 1, source: "https://www.unitree.com/b2" },
   "unitree-go2": { name: "Unitree Go2, standard battery (1–2 h)", method: "hours", wet: false, runHours: 1, speedMs: 1, source: "https://www.unitree.com/go2" },
   "own-hours": { name: "Another robot, I know its run time", method: "hours", wet: false, runHours: 3, speedMs: 0.5, source: "" },
@@ -122,7 +135,8 @@ export const GROUNDS = {
   sand: { name: "Loose sand", rolling: 0.3 },
 };
 
-/** Mbit/s for a clear H.264 picture, https://support.google.com/youtube/answer/1722171 ; H.265 needs about half. */
+/** Mbit/s for a clear H.264 picture, https://support.google.com/youtube/answer/1722171 ; H.265 needs about half.
+ * raw: 1,920 × 1,080 points × 8 bit × 30 = 498 Mbit/s. */
 export const CAMERAS = {
   hd: { name: "1080p, 30 frames, H.264", mbps: 8 },
   hd265: { name: "1080p, 30 frames, H.265", mbps: 4 },
@@ -131,6 +145,8 @@ export const CAMERAS = {
   p1440: { name: "1440p, 30 frames, H.264", mbps: 16 },
   uhd: { name: "4K, 30 frames, H.264", mbps: 45 },
   uhd265: { name: "4K, 30 frames, H.265", mbps: 23 },
+  sd: { name: "480p or thermal, 30 frames, H.264", mbps: 2.5 },
+  raw: { name: "Machine camera, 1080p, 30 frames, uncompressed 8 bit", mbps: 498 },
   own: { name: "I know the bit rate", mbps: 10 },
 };
 

@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Calculators for robots on a fiber tether"
 message: "If you use these calculators or the loss readings in your work, please cite them as below."
 type: software
-version: "1.0.0"
-date-released: "2026-12-23"
+version: 1.1.0
+date-released: 2026-12-23
 url: "https://zbl1998-sdjn.github.io/rov-fiber-tether-tools/"
 repository-code: "https://github.com/zbl1998-sdjn/rov-fiber-tether-tools"
 license: MIT

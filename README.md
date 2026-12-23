@@ -23,7 +23,7 @@ Node.js 20.11 or newer.
 node cli.mjs                                        # list of tools
 node cli.mjs battery-range --help                   # all values of one tool
 node cli.mjs battery-range vehicle=husky routeKm=3
-node cli.mjs route-pull route=pipe cable=cat5e puller=jackal bends=6 --json
+node cli.mjs route-pull route=pipe lengthKm=0.3 cable=cat5e puller=jackal bends=6 --json
 ```
 
 ```js
@@ -32,16 +32,20 @@ import { calculate } from "./index.mjs";
 const { headline, data } = calculate("battery-range", { vehicle: "scout", ground: "gravel", routeKm: 3 });
 ```
 
-A wrong name or a value outside the limits throws an error. Nothing is guessed silently.
+A wrong name, a value outside the limits or a missing distance, vehicle or reading throws an error. Every other value that you leave out is listed under `assumed`. Nothing is guessed silently.
 
 ## Formulas
 
 **Dragged cable.** Cable pulling equation: a straight leg adds `w · L · (μ · cos α + sin α)`, a bend multiplies the pull by `e^(μθ)`. In water, skin drag `½ · ρ · 0.02 · π · d · v²` per meter comes on top, and the weight is the weight in water. With the bends spread evenly this gives `T(L) = (a/b) · (e^(bL) − 1)`. The tool also shows the pull if all bends come at the end.
 
+**What the vehicle can still pull.** A climb takes grip from a ground robot: `pull · cos α − weight · sin α`. Moving water takes thrust from an ROV: `pull · (1 − (speed through water / full speed)²)`.
+
+**Laid fiber.** It lies still, so distance and bends add nothing, with one exception: a current along the fiber pulls on it with the same skin drag, minus the friction that holds it.
+
 **Battery.** By vehicle, in this order of trust:
 
 1. run time published by the maker (low end if the maker gives a span),
-2. distance published by the maker, plus extra for load, soft ground and slope,
+2. distance published by the maker, plus extra for load, soft ground, slope and slow driving (the computer on board runs by the hour, so at 0.3 m/s a kilometer costs far more than at 1 m/s),
 3. one measured point for thrusters, then the cube of the speed,
 4. weight × rolling resistance and slope, with 50% drive efficiency,
 5. your own measured power.
@@ -65,7 +69,7 @@ What is a planning value and not a measurement:
 
 - friction of 0.35 (wet or lubricated) and 0.50 (dry floor), and 0.02 for skin drag along a cable,
 - the pull of a ground robot (half of its weight),
-- the speed that is filled in for each vehicle,
+- the speed that is filled in for each vehicle, and the 1 m/s that we assume behind a maker's distance,
 - the 380 W of a BlueROV2 at full speed, which [an owner measured](https://discuss.bluerobotics.com/t/surface-power-supply-evolution/18837).
 
 Every vehicle, cable and sensor figure sits in [`src/field/traits.mjs`](src/field/traits.mjs) with its source. We read the sources in December 2026. We have no business link with these makers.

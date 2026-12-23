@@ -26,7 +26,7 @@ function main() {
   const values = Object.fromEntries(rest.filter((a) => a.includes("=")).map((a) => [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)]));
   try {
     const result = calculate(id, values);
-    console.log(rest.includes("--json") ? JSON.stringify({ input: result.input, headline: result.headline, ...result.data }, null, 2) : resultText(tool, result));
+    console.log(rest.includes("--json") ? JSON.stringify({ input: result.input, assumed: result.assumed, headline: result.headline, ...result.data }, null, 2) : `${resultText(tool, result)}\n\nAssumed, because you did not give it: ${Object.entries(result.assumed).map(([k, v]) => `${k}=${v}`).join(", ") || "nothing"}`);
     return 0;
   } catch (error) {
     console.error(error.message);
