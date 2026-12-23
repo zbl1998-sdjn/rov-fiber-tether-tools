@@ -27,6 +27,12 @@ export const LINK_PRESETS = {
   },
 };
 
+/** Our made-to-order long-range pair. */
+export const LONG_RANGE_DB = 24;
+
+/** True when the long-range pair closes a link that this budget does not. */
+export const longRangeHelps = ({ budgetDb, loss1310, loss1550, marginTargetDb }) => budgetDb < LONG_RANGE_DB && Math.max(loss1310, loss1550) + marginTargetDb <= LONG_RANGE_DB;
+
 /** Group index of G.657A2 at 1550 nm, from the fiber data sheet. */
 const GROUP_INDEX_1550 = 1.4688;
 
@@ -166,7 +172,7 @@ const SERIES_U_CABLES = {
 function ownCable(odMm, gPerKm) {
   const od = Math.max(0.1, Number(odMm) || 1);
   const mass = Math.max(1, Number(gPerKm) || 1000);
-  return { odMm: od, gPerKm: mass, cableDensity: Number((mass / (Math.PI * (od / 2) ** 2 * 1000)).toFixed(3)), tensile: "See its data sheet", tensileN: 0 };
+  return { odMm: od, gPerKm: mass, cableDensity: mass / (Math.PI * (od / 2) ** 2 * 1000), tensile: "See its data sheet", tensileN: 0 };
 }
 
 export function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterDensity = 1.025, copperOdMm = 7.6, customOdMm, customGPerKm }) {
@@ -175,15 +181,16 @@ export function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterD
 
   const dist = Math.max(0.1, Number(lengthKm) || 1);
   const wDens = Number(waterDensity) || 1.025;
-  const airKg = Number(((gPerKm * dist) / 1000).toFixed(3));
-  const wetKg = Number((airKg * (1 - wDens / cableDensity)).toFixed(3));
+  const air = (gPerKm * dist) / 1000;
+  const airKg = Number(air.toFixed(3));
+  const wetKg = Number((air * (1 - wDens / cableDensity)).toFixed(3));
   const refCopper = Math.max(odMm, Number(copperOdMm) || 7.6);
   const widthReductionPct = Number((((refCopper - odMm) / refCopper) * 100).toFixed(1));
 
   return {
     odMm,
     gPerKm,
-    cableDensity,
+    cableDensity: Number(cableDensity.toFixed(3)), // rounded for reading only, never before the weight in water
     tensile,
     tensileN,
     airKg,
