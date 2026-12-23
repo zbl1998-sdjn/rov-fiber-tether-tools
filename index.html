@@ -1902,7 +1902,7 @@ const kpi = ([label, value]) => `<div class="kpi"><span class="kpi-label">${esc(
 
 /** Everything next to the form. The comparison table is wider and has its own place below. */
 function resultHtml(r) {
-  return `<h3 class="ft-head" role="status">${esc(r.headline)}</h3>
+  return `<div role="status"><h3 class="ft-head">${esc(r.headline)}</h3></div>
     ${r.lead ? `<p class="ft-lead">${esc(r.lead)}</p>` : ""}
     ${r.kpis.length ? `<div class="kpi-row kpis">${r.kpis.map(kpi).join("")}</div>` : ""}
     ${r.steps.length ? `<ul class="check-list">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
