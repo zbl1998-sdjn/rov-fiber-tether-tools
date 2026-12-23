@@ -35,6 +35,35 @@ const { headline, data } = calculate("battery-range", { vehicle: "scout", ground
 
 A wrong name, a value outside the limits or a missing distance, vehicle or reading throws an error. Every other value that you leave out is listed under `assumed`. Nothing is guessed silently.
 
+## Use it from an AI assistant
+
+`mcp.mjs` is an MCP server (Model Context Protocol). Claude, Cursor, VS Code and other assistants can then run the calculators themselves. It works offline, reads no files and needs no key. Add this to the settings of your assistant:
+
+```json
+{
+  "mcpServers": {
+    "fiber-tether": {
+      "command": "npx",
+      "args": ["-y", "-p", "github:zbl1998-sdjn/rov-fiber-tether-tools", "rov-fiber-tether-mcp"]
+    }
+  }
+}
+```
+
+With a copy of this repository, `"command": "node", "args": ["/path/to/mcp.mjs"]` does the same.
+
+| Tool | Calculator |
+| --- | --- |
+| `plan_fiber_order` | `fiber-order` |
+| `compare_drag_and_payout` | `route-pull` |
+| `match_transceivers` | `signal-match` |
+| `design_patch_cord` | `patch-cord` |
+| `estimate_battery_range` | `battery-range` |
+| `find_link_fault` | `link-fault` |
+| `check_fiber_reading` | `reading-check` |
+
+Nothing to install: the hosted server `https://www.fiberopticlinks.com/api/mcp` has these tools and more, such as product data. You can [try it on Glama](https://glama.ai/mcp/connectors/com.fiberopticlinks/fiber-tether-tools).
+
 ## Formulas
 
 **Dragged cable.** Cable pulling equation: a straight leg adds `w · L · (μ · cos α + sin α)`, a bend multiplies the pull by `e^(μθ)`. In water, skin drag `½ · ρ · 0.02 · π · d · v²` per meter comes on top, and the weight is the weight in water. With the bends spread evenly this gives `T(L) = (a/b) · (e^(bL) − 1)`. The tool also shows the pull if all bends come at the end.
