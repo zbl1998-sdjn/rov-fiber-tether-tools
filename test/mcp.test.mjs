@@ -12,8 +12,10 @@ const use = (name, args) => ask("tools/call", { name, arguments: args }).result;
 test("start: a known protocol version is kept, an unknown one gets our newest", () => {
   assert.equal(ask("initialize", { protocolVersion: "2025-03-26" }).result.protocolVersion, "2025-03-26");
   assert.equal(ask("initialize", { protocolVersion: "1999-01-01" }).result.protocolVersion, PROTOCOLS[0]);
-  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(ask("initialize", {}).result.serverInfo.version, version);
+  for (const file of ["package.json", "gemini-extension.json"]) {
+    const { version } = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
+    assert.equal(ask("initialize", {}).result.serverInfo.version, version, file);
+  }
 });
 
 test("list: every calculator is a tool with a description and a schema that names its fields", () => {

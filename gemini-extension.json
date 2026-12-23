@@ -1,0 +1,11 @@
+{
+  "name": "rov-fiber-tether-tools",
+  "version": "1.3.0",
+  "description": "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether: battery range, cable pull, transceivers, link faults and loss readings.",
+  "mcpServers": {
+    "fiber-tether": {
+      "command": "node",
+      "args": ["${extensionPath}${/}mcp.mjs"]
+    }
+  }
+}

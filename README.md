@@ -56,6 +56,8 @@ Then add it to the settings of your assistant, with the full path to your copy:
 }
 ```
 
+In Gemini CLI one command is enough: `gemini extensions install https://github.com/zbl1998-sdjn/rov-fiber-tether-tools`.
+
 | Tool | Calculator |
 | --- | --- |
 | `plan_fiber_order` | `fiber-order` |
