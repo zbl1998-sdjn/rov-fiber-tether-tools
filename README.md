@@ -37,20 +37,24 @@ A wrong name, a value outside the limits or a missing distance, vehicle or readi
 
 ## Use it from an AI assistant
 
-`mcp.mjs` is an MCP server (Model Context Protocol). Claude, Cursor, VS Code and other assistants can then run the calculators themselves. It works offline, reads no files and needs no key. Add this to the settings of your assistant:
+`mcp.mjs` is an MCP server (Model Context Protocol). Claude, Cursor, VS Code and other assistants can then run the calculators themselves. It works offline, reads no files and needs no key. Get a copy:
+
+```bash
+git clone https://github.com/zbl1998-sdjn/rov-fiber-tether-tools.git
+```
+
+Then add it to the settings of your assistant, with the full path to your copy:
 
 ```json
 {
   "mcpServers": {
     "fiber-tether": {
-      "command": "npx",
-      "args": ["-y", "-p", "github:zbl1998-sdjn/rov-fiber-tether-tools", "rov-fiber-tether-mcp"]
+      "command": "node",
+      "args": ["/full/path/to/rov-fiber-tether-tools/mcp.mjs"]
     }
   }
 }
 ```
-
-With a copy of this repository, `"command": "node", "args": ["/path/to/mcp.mjs"]` does the same.
 
 | Tool | Calculator |
 | --- | --- |
