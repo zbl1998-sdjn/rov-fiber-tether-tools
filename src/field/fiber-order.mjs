@@ -1,5 +1,6 @@
 /** How much fiber to order, on which spool, and how many. */
 import { calculateLinkBudget } from "../calc-core.mjs";
+import { lengthBar } from "../draw/gauges.mjs";
 import { quoteHref, round } from "./kit.mjs";
 import { LONGEST_SPOOL_KM, STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } from "./pick.mjs";
 
@@ -42,6 +43,13 @@ function warnings(v, km, row, light) {
   return out;
 }
 
+/** Route, detours and the way back, then the reserve on top. */
+function picture(v, km, row, name) {
+  const extra = v.extraM / 1000;
+  const laid = (v.routeKm + extra) * (v.trip === "return" ? 2 : 1);
+  return lengthBar({ holdsKm: Math.max(row.holdsKm, 0.05), spoolName: row.sku || name, pieces: [{ name: "Distance one way", value: v.routeKm }, { name: "Shaft, depth and detours", value: extra }, { name: "Way back", value: laid - v.routeKm - extra }, { name: `Reserve ${v.reservePct}%`, value: Math.max(0, km - laid) }] });
+}
+
 function run(v) {
   const km = fiberForRun(v);
   const pieces = v.runs + v.spares;
@@ -57,8 +65,9 @@ function run(v) {
   return {
     tone: tooLong ? "bad" : !fitting || light.margin1310 < 3 ? "warn" : "good",
     headline: tooLong ? `${km} km does not fit on one spool` : `Order ${pieces} × ${name}`,
+    ...(!tooLong && { picture: picture(v, km, row, `Series ${series}, to order,`) }),
     kpis: [
-      ["Fiber for one run", `${km} km`],
+      ["Fiber for one run", `${km} km`, true],
       ["Spools", `${v.runs} for the job, ${v.spares} spare`],
       ["Weight of one", row.weight],
       ["Factory time", row.time],
@@ -77,7 +86,7 @@ function run(v) {
 
 export const FIBER_ORDER = {
   id: "fiber-order",
-  page: "/tools/system-configurator/",
+  page: "/tools/fiber-length-calculator/",
   mcp: "plan_fiber_order",
   title: "How much fiber should you order?",
   lead: "Route, detours, way back and spares in one go. You get the spool and the number of pieces.",

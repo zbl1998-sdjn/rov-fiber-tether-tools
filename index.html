@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculators for robots on a fiber tether</title>
-<meta name="description" content="Fiber length, cable drag around bends, transceiver matching, battery range, link faults and loss readings for ROVs, crawlers and ground robots.">
+<meta name="description" content="Fiber length, cable drag around bends, transceiver matching, patch cords, battery range, link faults and loss readings for ROVs, crawlers and ground robots.">
 <base href="https://www.fiberopticlinks.com/">
 <style>
   :root{color-scheme:light;--ink:#0b192c;--mut:#52606d;--line:#d9e0e6;--soft:#f5f7f9;--amber:#d97706}
@@ -30,6 +30,7 @@
   .kpis,.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
   .kpi{padding:.6rem .7rem;background:#fff;border:1px solid var(--line);border-radius:6px;display:grid}
   .kpi-label,.small,.note{font-size:.84rem;color:var(--mut)}
+  .chart svg{display:block;width:100%;max-width:460px;height:auto}
   .btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-block-start:1rem}
   .btns>*{padding:.6rem .9rem;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;font:600 .92rem system-ui;text-decoration:none;cursor:pointer}
   .btns .cta{background:#f59e0b;border-color:#f59e0b}
@@ -41,7 +42,7 @@
 <body>
 <header><h1>Calculators for robots on a fiber tether</h1>
 <div>For ROVs, pipe crawlers and ground robots. Free, MIT license. Made by OPTYRON; the results name our spools and transceivers, the formulas work for any brand.</div>
-<nav><a href="#fiber-order" data-jump="fiber-order">How much fiber should you order?</a><a href="#route-pull" data-jump="route-pull">Drag a cable, or let the fiber pay out?</a><a href="#signal-match" data-jump="signal-match">Which transceiver pair fits your signals?</a><a href="#battery-range" data-jump="battery-range">Will the battery last there and back?</a><a href="#link-fault" data-jump="link-fault">No picture or no link? Find the fault</a><a href="#reading-check" data-jump="reading-check">Is your loss reading normal?</a></nav></header>
+<nav><a href="#fiber-order" data-jump="fiber-order">How much fiber should you order?</a><a href="#route-pull" data-jump="route-pull">Drag a cable, or let the fiber pay out?</a><a href="#signal-match" data-jump="signal-match">Which transceiver pair fits your signals?</a><a href="#patch-cord" data-jump="patch-cord">Build a patch cord</a><a href="#battery-range" data-jump="battery-range">Will the battery last there and back?</a><a href="#link-fault" data-jump="link-fault">No picture or no link? Find the fault</a><a href="#reading-check" data-jump="reading-check">Is your loss reading normal?</a></nav></header>
 <main>
 <section id="fiber-order" data-field-tool="fiber-order">
   <h2>How much fiber should you order?</h2><p>Route, detours, way back and spares in one go. You get the spool and the number of pieces.</p>
@@ -55,7 +56,12 @@
 </section>
 <section id="signal-match" data-field-tool="signal-match">
   <h2>Which transceiver pair fits your signals?</h2><p>Enter what goes in at the vehicle. Every pair is checked, with the reason if one does not fit.</p>
-  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="ipCams"><span>IP cameras</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="ipCams" value="1" min="0" max="50" step="1"></label><label class="field-row" data-f="camera"><span>Picture of each camera</span><small data-remark hidden></small><select name="camera"><option value="hd" selected>1080p, 30 frames, H.264</option><option value="hd265">1080p, 30 frames, H.265</option><option value="hd60">1080p, 60 frames, H.264</option><option value="p720">720p, 30 frames, H.264</option><option value="p1440">1440p, 30 frames, H.264</option><option value="uhd">4K, 30 frames, H.264</option><option value="uhd265">4K, 30 frames, H.265</option><option value="sd">480p or thermal, 30 frames, H.264</option><option value="raw">Machine camera, 1080p, 30 frames, uncompressed 8 bit</option><option value="own">I know the bit rate</option></select></label><label class="field-row" data-f="camMbps"><span>Bit rate per camera (Mbit/s)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="camMbps" value="8" min="0" max="1000" step="any"></label><label class="field-row" data-f="sensor"><span>Sonar or LiDAR</span><small data-remark hidden></small><select name="sensor"><option value="none" selected>None</option><option value="ping360">Scanning sonar, Ping360</option><option value="multibeam">Multibeam sonar, capped at 20 Mbit/s in its software</option><option value="mid360">LiDAR, Livox Mid-360</option><option value="vlp16">LiDAR, Velodyne VLP-16</option><option value="os132">LiDAR, Ouster OS1-32, low data rate</option><option value="os164">LiDAR, Ouster OS1-64, low data rate</option><option value="os164full">LiDAR, Ouster OS1-64, full data</option><option value="own">Another device, I know its rate</option></select></label><label class="field-row" data-f="dataMbps"><span>Its network data (Mbit/s)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="dataMbps" value="0" min="0" max="10000" step="any"></label><label class="field-row" data-f="analogCams"><span>Analog cameras (CVBS)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="analogCams" value="0" min="0" max="20" step="1"></label><label class="field-row" data-f="serial"><span>Control or sensor data</span><small data-remark hidden></small><select name="serial"><option value="none" selected>None, or over the network</option><option value="sbus">SBUS or CRSF</option><option value="ttl">UART or TTL</option><option value="rs485">RS485 or Modbus RTU</option><option value="rs232">RS232</option><option value="can">CAN bus</option></select></label><label class="field-row" data-f="serial2" hidden><span>Second data line</span><small data-remark hidden></small><select name="serial2"><option value="none" selected>None, or over the network</option><option value="sbus">SBUS or CRSF</option><option value="ttl">UART or TTL</option><option value="rs485">RS485 or Modbus RTU</option><option value="rs232">RS232</option><option value="can">CAN bus</option></select></label><label class="field-row" data-f="video"><span>Other video</span><small data-remark hidden></small><select name="video"><option value="none" selected>None</option><option value="ahd">AHD</option><option value="hdmi">HDMI</option><option value="sdi">SDI</option><option value="usb">USB camera</option></select></label><label class="field-row" data-f="distanceKm"><span>Fiber on the spool (km, or write miles)</span><small data-remark hidden></small><input type="text" name="distanceKm" value="5" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label></div><details class="cp-more"><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="volts"><span>Supply on the vehicle (V)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="volts" value="12" min="0" max="1000" step="any"></label><label class="field-row" data-f="maxBoardG"><span>Heaviest board (g), 0 = no limit</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="maxBoardG" value="0" min="0" max="5000" step="any"></label></div></details></form><aside data-out></aside></div>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="ipCams"><span>IP cameras</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="ipCams" value="1" min="0" max="50" step="1"></label><label class="field-row" data-f="camera"><span>Picture of each camera</span><small data-remark hidden></small><select name="camera"><option value="hd" selected>1080p, 30 frames, H.264</option><option value="hd265">1080p, 30 frames, H.265</option><option value="hd60">1080p, 60 frames, H.264</option><option value="p720">720p, 30 frames, H.264</option><option value="p1440">1440p, 30 frames, H.264</option><option value="uhd">4K, 30 frames, H.264</option><option value="uhd265">4K, 30 frames, H.265</option><option value="sd">480p or thermal, 30 frames, H.264</option><option value="raw">Machine camera, 1080p, 30 frames, uncompressed 8 bit</option><option value="own">I know the bit rate</option></select></label><label class="field-row" data-f="camMbps"><span>Bit rate per camera (Mbit/s)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="camMbps" value="8" min="0" max="1000" step="any"></label><label class="field-row" data-f="sensor"><span>Sonar or LiDAR</span><small data-remark hidden></small><select name="sensor"><option value="none" selected>None</option><option value="ping360">Scanning sonar, Ping360</option><option value="multibeam">Multibeam sonar, capped at 20 Mbit/s in its software</option><option value="mid360">LiDAR, Livox Mid-360</option><option value="vlp16">LiDAR, Velodyne VLP-16</option><option value="os132">LiDAR, Ouster OS1-32, low data rate</option><option value="os164">LiDAR, Ouster OS1-64, low data rate</option><option value="os164full">LiDAR, Ouster OS1-64, full data</option><option value="own">Another device, I know its rate</option></select></label><label class="field-row" data-f="dataMbps"><span>Its network data (Mbit/s)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="dataMbps" value="0" min="0" max="10000" step="any"></label><label class="field-row" data-f="analogCams"><span>Analog cameras (CVBS)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="analogCams" value="0" min="0" max="20" step="1"></label><label class="field-row" data-f="serial"><span>Control or sensor data</span><small data-remark hidden></small><select name="serial"><option value="none" selected>None, or over the network</option><option value="sbus">SBUS or CRSF</option><option value="ttl">UART or TTL</option><option value="rs485">RS485 or Modbus RTU</option><option value="rs232">RS232</option><option value="can">CAN bus</option></select></label><label class="field-row" data-f="serial2" hidden><span>Second data line</span><small data-remark hidden></small><select name="serial2"><option value="none" selected>None, or over the network</option><option value="sbus">SBUS or CRSF</option><option value="ttl">UART or TTL</option><option value="rs485">RS485 or Modbus RTU</option><option value="rs232">RS232</option><option value="can">CAN bus</option></select></label><label class="field-row" data-f="video"><span>Other video</span><small data-remark hidden></small><select name="video"><option value="none" selected>None</option><option value="ahd">AHD</option><option value="hdmi">HDMI</option><option value="sdi">SDI</option><option value="usb">USB camera</option></select></label><label class="field-row" data-f="distanceKm"><span>Fiber on the spool (km, or write miles)</span><small data-remark hidden></small><input type="text" name="distanceKm" value="5" maxlength="24" placeholder="e.g. 7.5, or 5 miles"></label></div><details class="cp-more"><summary>More values</summary><div class="ft-grid"><label class="field-row" data-f="volts"><span>Supply on the vehicle (V)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="volts" value="12" min="0" max="1000" step="any"></label><label class="field-row" data-f="maxBoardG"><span>Heaviest board (g), 0 = no limit</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="maxBoardG" value="0" min="0" max="5000" step="any"></label><label class="field-row" data-f="device"><span>Camera or controller, maker and model</span><small data-remark hidden></small><input type="text" name="device" value="" maxlength="80" placeholder="optional"></label></div></details></form><aside data-out></aside></div>
+  <div data-table></div>
+</section>
+<section id="patch-cord" data-field-tool="patch-cord">
+  <h2>Build a patch cord</h2><p>Choose the plug for each end. Wrong pairs are marked red.</p>
+  <div class="cols"><form><div class="ft-grid"><label class="field-row" data-f="plugA"><span>Plug at end A</span><small data-remark hidden></small><select name="plugA"><option value="FC/UPC" selected>FC/UPC</option><option value="FC/APC">FC/APC</option><option value="LC/UPC">LC/UPC</option><option value="LC/APC">LC/APC</option><option value="SC/UPC">SC/UPC</option><option value="SC/APC">SC/APC</option><option value="ST/UPC">ST/UPC</option></select></label><label class="field-row" data-f="plugB"><span>Plug at end B</span><small data-remark hidden></small><select name="plugB"><option value="FC/UPC">FC/UPC</option><option value="FC/APC">FC/APC</option><option value="LC/UPC" selected>LC/UPC</option><option value="LC/APC">LC/APC</option><option value="SC/UPC">SC/UPC</option><option value="SC/APC">SC/APC</option><option value="ST/UPC">ST/UPC</option></select></label><label class="field-row" data-f="socketA"><span>Socket it goes into, end A</span><small data-remark hidden></small><select name="socketA"><option value="any" selected>I do not know</option><option value="UPC">Blue: UPC</option><option value="APC">Green: APC</option></select></label><label class="field-row" data-f="socketB"><span>Socket it goes into, end B</span><small data-remark hidden></small><select name="socketB"><option value="any" selected>I do not know</option><option value="UPC">Blue: UPC</option><option value="APC">Green: APC</option></select></label><label class="field-row" data-f="lengthM"><span>Length (m)</span><small data-remark hidden></small><input type="number" inputmode="decimal" name="lengthM" value="3" min="0.2" max="1000" step="any"></label><label class="field-row" data-f="jacket"><span>Jacket</span><small data-remark hidden></small><select name="jacket"><option value="0.9 mm white">0.9 mm white</option><option value="2.0 mm PVC">2.0 mm PVC</option><option value="2.0 mm LSZH">2.0 mm LSZH</option><option value="3.0 mm PVC" selected>3.0 mm PVC</option><option value="3.0 mm LSZH">3.0 mm LSZH</option><option value="Armored 3.0 mm">Armored 3.0 mm</option><option value="Waterproof outdoor">Waterproof outdoor</option></select></label></div></form><aside data-out></aside></div>
   <div data-table></div>
 </section>
 <section id="battery-range" data-field-tool="battery-range">
@@ -280,7 +286,220 @@ function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterDensity 
 }
 return { LINK_PRESETS, LONG_RANGE_DB, longRangeHelps, calculateLinkBudget, calculateSubseaBuoyancy };
 })();
+const m6 = (() => {
+/** Makes any value safe inside HTML text and attributes. Used by the build and by the browser. */
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+return { esc };
+})();
 const m5 = (() => {
+/** Small SVG helpers. Drawings are text, so the build, the browser, the chat window and the picture file share them. */
+const { esc } = m6;
+
+const INK = "#0b192c";
+const INK_2 = "#3d4f63";
+const INK_3 = "#5b6d82";
+const HAIR = "#d5dee8";
+const STEEL = "#94a3b8";
+const GOOD = "#047857";
+const WARN = "#b45309";
+const BAD = "#b91c1c";
+/** Everything in this blue can be moved or changed. */
+const LIVE = "#0369a1";
+const CABLE = "#eab308";
+const CABLE_EDGE = "#a16207";
+const FONT = "Inter, 'Inter Arial', Arial, sans-serif";
+const MONO = "'JetBrains Mono', ui-monospace, Consolas, monospace";
+
+const attrs = (a) => Object.entries(a).filter(([, v]) => v !== undefined && v !== false).map(([k, v]) => ` ${k}="${esc(typeof v === "number" ? Number(v.toFixed(2)) : v)}"`).join("");
+
+const el = (tag, a = {}, inner = "") => `<${tag}${attrs(a)}>${inner}</${tag}>`;
+const rect = (x, y, width, height, a = {}) => el("rect", { x, y, width, height, ...a });
+const path = (d, a = {}) => el("path", { d: d.replace(/-?\d+\.\d{2,}/g, (n) => Number(n).toFixed(1)), fill: "none", ...a });
+const circle = (cx, cy, r, a = {}) => el("circle", { cx, cy, r, ...a });
+
+function text(x, y, words, { size = 13, weight = 400, fill = INK, anchor = "start", ...more } = {}) {
+  return el("text", { x, y, "font-size": size, "font-weight": weight, fill, "text-anchor": anchor, ...more }, esc(words));
+}
+/** Numbers and order codes: every figure is equally wide. */
+const figure = (x, y, words, style = {}) => text(x, y, words, { size: 11, "font-family": MONO, ...style });
+/** A soft edge, so that no line runs through the words. */
+const soft = (behind = "#fff") => ({ stroke: behind, "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round" });
+/** Small heading of a zone. */
+const caps = (x, y, words, style = {}) => text(x, y, String(words).toUpperCase(), { size: 10, weight: 600, fill: INK_3, "font-family": MONO, "letter-spacing": 0.8, ...style });
+
+const svg = (width, height, label, inner, a = {}) =>
+  el("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: `0 0 ${width} ${height}`, width, height, role: "group", "aria-label": label, "font-family": FONT, ...a }, inner);
+
+/** About how wide a line of text is. Only used to decide whether a label fits. */
+const textWidth = (words, size) => String(words).length * size * 0.6;
+
+/** A round mark with a sign in it, so that a state never depends on colour alone. */
+const mark = (x, y, tone) => {
+  const [fill, sign] = { good: [GOOD, "✓"], warn: [WARN, "!"], bad: [BAD, "×"] }[tone];
+  return circle(x, y, 9, { fill, stroke: "#fff", "stroke-width": 2 }) + text(x, y + 4.5, sign, { size: 13, weight: 700, fill: "#fff", anchor: "middle" });
+};
+
+/** Squared paper. */
+function paper(x, y, w, h, step = 14) {
+  let d = "";
+  for (let i = step; i < w; i += step) d += `M${x + i} ${y}v${h}`;
+  for (let i = step; i < h; i += step) d += `M${x} ${y + i}h${w}`;
+  return path(d, { stroke: "#edf2f7", "stroke-width": 1 });
+}
+
+/** Section lines at 45 degrees: the usual sign for cut material. */
+function hatch(x, y, w, h, { step = 8, stroke = STEEL } = {}) {
+  let d = "";
+  for (let c = step; c < w + h; c += step) {
+    const [a, b] = [Math.max(0, c - h), Math.min(w, c)];
+    d += `M${x + a} ${y + c - a}L${x + b} ${y + c - b}`;
+  }
+  return path(d, { stroke, "stroke-width": 1 });
+}
+
+const tip = (x, y, dx, dy) => (dx ? `M${x} ${y}l${dx * 9} -3v6z` : `M${x} ${y}l-3 ${dy * 9}h6z`);
+
+/** Dimension line with arrows, lying or upright. The words stand in a gap of the line. */
+function dimension([x1, y1], [x2, y2], words, { stroke = INK_2, gap = textWidth(words, 11.5) / 2 + 6, size = 11.5 } = {}) {
+  const lying = y1 === y2;
+  const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
+  const line = lying ? `M${x1} ${y1}H${mx - gap}M${mx + gap} ${y1}H${x2}` : `M${x1} ${y1}V${my - 11}M${x1} ${my + 11}V${y2}`;
+  const tips = lying ? tip(x1, y1, 1, 0) + tip(x2, y2, -1, 0) : tip(x1, y1, 0, 1) + tip(x2, y2, 0, -1);
+  return path(line, { stroke, "stroke-width": 1.2 }) + el("path", { d: tips, fill: stroke }) + (words ? figure(mx, my + 4, words, { size, weight: 600, fill: stroke, anchor: "middle" }) : "");
+}
+
+/** Number of a part, as on an assembly drawing. The same number stands in the parts list. */
+const balloon = (x, y, no) => circle(x, y, 9.5, { fill: "#fff", stroke: INK, "stroke-width": 1.3 }) + figure(x, y + 4, no, { weight: 700, anchor: "middle" });
+
+/** The same drawing without its buttons, for a picture file and for the chat window. */
+const still = (markup) => markup
+  .replace(/<g data-remove="[^"]*"[^>]*>.*?<\/g>/g, "")
+  .replace(/ (?:data-(?:edit|lift|drag|km)="[^"]*"|role="button"|tabindex="0")/g, "");
+return { INK, INK_2, INK_3, HAIR, STEEL, GOOD, WARN, BAD, LIVE, CABLE, CABLE_EDGE, FONT, MONO, el, rect, path, circle, text, figure, soft, caps, svg, textWidth, mark, paper, hatch, dimension, balloon, still };
+})();
+const m4 = (() => {
+/** Small instruments for the calculators: a length laid out to scale, a battery with what the route takes, a reading in its limits. */
+const { BAD, GOOD, HAIR, INK, INK_2, INK_3, LIVE, WARN, caps, dimension, figure, hatch, path, rect, svg, text, textWidth } = m5;
+
+const W = 360;
+const LEFT = 12;
+const RIGHT = W - 12;
+const ROOM = RIGHT - LEFT;
+/** Out, extra, back: three steps of one blue. The reserve is hatched, so it is never colour alone. */
+const TONES = ["#075985", "#0284c7", "#7cc4ea"];
+const LINE = 19;
+
+const number = (n) => n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 2 : n < 100 ? 1 : 0 });
+
+/** One bar from pieces that follow each other. A piece without a tone is hatched. */
+function bar(pieces, scale, y, h) {
+  let x = LEFT;
+  return pieces.map((p) => {
+    const w = p.value * scale;
+    const at = x;
+    x += w;
+    if (w < 0.5) return "";
+    const width = Math.max(1, w - 1.5);
+    return p.tone ? rect(at, y, width, h, { fill: p.tone }) : rect(at, y, width, h, { fill: "#fff", stroke: INK_3 }) + hatch(at, y, width, h, { step: 6, stroke: INK_3 });
+  }).join("");
+}
+
+/** Names and values below a bar, one row each. */
+const legend = (pieces, y, unit) => pieces.map((p, i) => {
+  const at = y + i * LINE;
+  const box = p.tone ? rect(LEFT, at - 9, 12, 10, { fill: p.tone }) : rect(LEFT, at - 9, 12, 10, { fill: "#fff", stroke: INK_3 }) + hatch(LEFT, at - 9, 12, 10, { step: 4, stroke: INK_3 });
+  return box + text(LEFT + 20, at, p.name, { size: 12, fill: INK_2 }) + figure(RIGHT, at, `${number(p.value)} ${unit}`, { size: 12, weight: 600, anchor: "end" });
+}).join("");
+
+/** Fiber for one run, laid out to scale above the spool that holds it. pieces: [{ name, value }], the last one is the reserve. */
+function lengthBar({ pieces, holdsKm, spoolName }) {
+  const shown = pieces.map((p, i) => ({ ...p, tone: i === pieces.length - 1 ? "" : TONES[i] })).filter((p) => p.value > 0.0005);
+  const need = shown.reduce((sum, p) => sum + p.value, 0);
+  const scale = ROOM / Math.max(need, holdsKm);
+  const short = holdsKm < need - 0.005;
+  const top = 52;
+  const inner = [
+    dimension([LEFT, 34], [LEFT + need * scale, 34], need * scale > 70 ? `${number(need)} km` : "", { size: 13 }),
+    caps(LEFT, 14, "One run, to scale"),
+    bar(shown, scale, top, 24),
+    rect(LEFT, top + 32, holdsKm * scale, 14, { rx: 3, fill: "#fff", stroke: short ? BAD : GOOD, "stroke-width": 1.8 }),
+    path(Array.from({ length: Math.max(0, Math.floor((holdsKm * scale - 6) / 5)) }, (_, i) => `M${LEFT + 5 + i * 5} ${top + 35}v8`).join(""), { stroke: "#eab308", "stroke-width": 1.4 }),
+    text(LEFT, top + 62, `${spoolName} holds ${number(holdsKm)} km`, { size: 12, weight: 600 }),
+    legend(shown, top + 88, "km"),
+  ].join("");
+  return svg(W, top + 88 + shown.length * LINE - 6, `${number(need)} km of fiber for one run, ${spoolName} holds ${number(holdsKm)} km`, inner, { role: "img" });
+}
+
+/** What the route takes, above the battery it has to come from. usable: what is left after cold and reserve. */
+function batteryBar({ pieces, usable, total, unit }) {
+  const shown = pieces.map((p, i) => ({ ...p, tone: TONES[i] })).filter((p) => p.value > 0);
+  const need = shown.reduce((sum, p) => sum + p.value, 0);
+  const scale = (ROOM - 8) / Math.max(need, total);
+  const enough = need <= usable;
+  const limit = LEFT + usable * scale;
+  const held = [{ name: "You may use", value: usable, tone: enough ? "#a7d8c0" : "#f3b6b6" }, { name: "Reserve and cold", value: total - usable }];
+  const inner = [
+    caps(LEFT, 14, "Your route takes"),
+    bar(shown, scale, 22, 24),
+    figure(RIGHT, 14, `${number(need)} ${unit}`, { size: 13, weight: 700, fill: enough ? INK : BAD, anchor: "end" }),
+    caps(LEFT, 66, "Your battery"),
+    bar(held, scale, 74, 30),
+    rect(LEFT - 2, 72, total * scale + 3, 34, { rx: 4, fill: "none", stroke: INK, "stroke-width": 1.8 }),
+    rect(LEFT + total * scale + 1, 82, 6, 14, { rx: 1.5, fill: INK }),
+    path(`M${limit} 18V112`, { stroke: enough ? GOOD : BAD, "stroke-width": 2, "stroke-dasharray": "5 3" }),
+    figure(LEFT + 8, 94, `${number(usable)} ${unit}`, { size: 12.5, weight: 700 }),
+    legend([...shown, held[1]].filter((p) => p.value > 0), 132, unit),
+  ].join("");
+  const rows = shown.length + (held[1].value > 0 ? 1 : 0);
+  return svg(W, 132 + rows * LINE - 6, `The route takes ${number(need)} of ${number(usable)} ${unit} that you may use`, inner, { role: "img" });
+}
+
+const STATE = (r) => (r.loss > r.high ? BAD : r.loss < r.low ? WARN : GOOD);
+
+/** One scale per wavelength: the green zone is normal, the pointer is the reading. rows: [{ nm, loss, low, typical, high }] */
+function readingGauge(rows) {
+  const max = Math.max(...rows.map((r) => Math.max(r.high * 1.35, r.loss * 1.12, 0.5)));
+  const at = (dB) => LEFT + (Math.max(0, dB) / max) * ROOM;
+  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((s) => max / s <= 8) ?? 100;
+  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+  const one = (r, i) => {
+    const y = 22 + i * 92;
+    const x = at(r.loss);
+    const colour = STATE(r);
+    const words = `${number(r.loss)} dB`;
+    const wide = textWidth(words, 13) + 14;
+    const box = Math.min(RIGHT - wide, Math.max(LEFT + 62, x - wide / 2));
+    return figure(LEFT, y + 3, `${r.nm} nm`, { size: 12, weight: 700 })
+      + rect(LEFT, y + 22, ROOM, 16, { fill: "#f1f5f9", stroke: HAIR }) + rect(at(r.low), y + 22, at(r.high) - at(r.low), 16, { fill: "#bfe5d2" })
+      + path(ticks.map((t) => `M${at(t)} ${y + 38}v5`).join(""), { stroke: INK_3 }) + ticks.map((t) => (at(t) < RIGHT - 8 ? figure(at(t), y + 54, number(t), { size: 10, fill: INK_3, anchor: t ? "middle" : "start" }) : "")).join("")
+      + path(`M${at(r.high)} ${y + 18}v24`, { stroke: INK, "stroke-width": 2 }) + path(`M${at(r.typical)} ${y + 22}v16`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" })
+      + rect(box, y - 11, wide, 20, { rx: 3, fill: colour }) + figure(box + wide / 2, y + 3.5, words, { size: 13, weight: 700, fill: "#fff", anchor: "middle" })
+      + path(`M${x} ${y + 9}V${y + 40}`, { stroke: colour, "stroke-width": 2.5 }) + path(`M${x - 5} ${y + 15}l5 7l5 -7z`, { fill: colour, stroke: "none" });
+  };
+  const y = 22 + rows.length * 92 - 14;
+  const key = rect(LEFT, y - 9, 12, 10, { fill: "#bfe5d2" }) + text(LEFT + 18, y, "normal", { size: 12, fill: INK_2 }) + path(`M${LEFT + 84} ${y - 10}v12`, { stroke: INK, "stroke-width": 2 }) + text(LEFT + 92, y, "limit", { size: 12, fill: INK_2 }) + path(`M${LEFT + 144} ${y - 10}v12`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" }) + text(LEFT + 152, y, "usual", { size: 12, fill: INK_2 });
+  return svg(W, y + 10, rows.map((r) => `${r.nm} nm: ${number(r.loss)} dB, limit ${number(r.high)} dB`).join("; "), rows.map(one).join("") + key, { role: "img" });
+}
+
+/** Network load of the 100 Mbit/s line, with the mark up to which we plan. */
+function loadBar(mbps, { line, usable }, y) {
+  const x = LEFT + 76;
+  const room = RIGHT - x - 62;
+  const share = Math.min(1, mbps / line);
+  const colour = mbps > line ? BAD : mbps > usable ? WARN : LIVE;
+  return text(LEFT, y + 10, "Network", { size: 12, fill: INK_2 }) + rect(x, y, room, 12, { fill: "#f1f5f9", stroke: HAIR }) + rect(x, y, room * share, 12, { fill: colour })
+    + path(`M${x + room * (usable / line)} ${y - 4}v20`, { stroke: INK, "stroke-width": 1.5, "stroke-dasharray": "3 2" }) + figure(RIGHT, y + 10, `${number(mbps)}/${line} M`, { size: 11.5, weight: 600, anchor: "end" });
+}
+return { lengthBar, batteryBar, readingGauge, loadBar };
+})();
+const m8 = (() => {
 /**
  * Reads numbers the way buyers around the world write them, and shows metric values in US units.
  * Pure: used by the forms, the calculators, the server and the tests.
@@ -330,16 +549,22 @@ function kmNote(text) {
 const miles = (km) => `${Number((km / 1.609344).toFixed(1))} miles`;
 const pounds = (g) => `${Number((g / 453.59237).toFixed(1))} lb`;
 const inches = (mm) => Number((mm / 25.4).toFixed(1));
-return { toKm, kmNote, miles, pounds, inches };
+
+/** Optical power: 0 dBm is 1 mW. */
+const toMw = (dbm) => 10 ** (dbm / 10);
+const toDbm = (mw) => 10 * Math.log10(mw);
+return { toKm, kmNote, miles, pounds, inches, toMw, toDbm };
 })();
-const m4 = (() => {
+const m7 = (() => {
 /**
  * Common ground of the field tools. A tool is one plain object: fields, presets and a pure run() function.
  * The web page, the in-chat form and the assistant tools are all made from that object.
  */
-const { kmNote, toKm } = m5;
+const { kmNote, toKm } = m8;
 
 const G = 9.80665;
+/** Longest free text of a field, such as the model of a camera. */
+const TEXT_LIMIT = 80;
 const NEWTONS_PER_LBF = 4.44822;
 
 const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
@@ -369,6 +594,7 @@ const asNumber = (field, raw) => (field.type === "length" ? toKm(raw) : Number(r
 
 /** One value, made safe: an option from the list, or a number inside the limits. undefined when unusable. */
 function readValue(field, raw) {
+  if (field.type === "text") return String(raw ?? "").trim().slice(0, TEXT_LIMIT);
   if (!isGiven(raw)) return undefined;
   if (field.options) return field.options.some(([v]) => v === String(raw)) ? String(raw) : undefined;
   const n = asNumber(field, raw);
@@ -407,7 +633,7 @@ function readInput(tool, input = {}) {
   return values;
 }
 
-const isUsedAsGiven = (field, raw, value) => value !== undefined && (Boolean(field.options) || value === (field.step === 1 ? Math.round(asNumber(field, raw)) : asNumber(field, raw)));
+const isUsedAsGiven = (field, raw, value) => value !== undefined && (Boolean(field.options) || field.type === "text" || value === (field.step === 1 ? Math.round(asNumber(field, raw)) : asNumber(field, raw)));
 
 /** Names of given values that could not be used, so an assistant can correct itself instead of getting a silent default. */
 function rejected(tool, input = {}) {
@@ -426,11 +652,11 @@ function missing(tool, input = {}) {
 }
 
 /** Values that were used although nobody gave them: { bends: 4, ... }. */
-const assumedValues = (tool, input, values) => Object.fromEntries(shownFields(tool, values).filter((f) => !isGiven(input[f.id])).map((f) => [f.id, values[f.id]]));
+const assumedValues = (tool, input, values) => Object.fromEntries(shownFields(tool, values).filter((f) => f.type !== "text" && !isGiven(input[f.id])).map((f) => [f.id, values[f.id]]));
 
 /** What to say next to a field of a form: a converted length, or why another number was used. "" when all is well. */
 function remark(field, raw, used) {
-  if (field.options) return { text: "", bad: false };
+  if (field.options || field.type === "text") return { text: "", bad: false };
   if (readValue(field, raw) === undefined) return { text: `No number we can read. Calculated with ${thousands(used)}.`, bad: true };
   if (!isUsedAsGiven(field, raw, used)) return { text: `From ${thousands(field.min ?? 0)} to ${thousands(field.max)}. Calculated with ${thousands(used)}.`, bad: true };
   if (field.step === 1 && used !== Number(raw)) return { text: `Calculated with ${thousands(used)}.`, bad: true };
@@ -448,9 +674,9 @@ function quoteHref(values) {
   for (const [k, v] of Object.entries(values)) if (isGiven(v)) qs.set(k, String(v));
   return `/quote/?${qs}`;
 }
-return { round, thousands, newtons, optionsOf, isGiven, shownFields, presetFor, follow, readValue, readInput, rejected, missing, assumedValues, remark, runTool, quoteHref };
+return { TEXT_LIMIT, round, thousands, newtons, optionsOf, isGiven, shownFields, presetFor, follow, readValue, readInput, rejected, missing, assumedValues, remark, runTool, quoteHref };
 })();
-const m7 = (() => {
+const m10 = (() => {
 /** Catalog sizes used by the set recommender and the fit finder. Dimensions are the published maximums. */
 const SERIES_A_TABLE = [
   { km: 2, sku: "OPYR-A02", model: "2 km Core", weightG: 300, odMm: 82, lengthMm: 210, note: "0.25 mm G.657A2" },
@@ -525,10 +751,10 @@ function findFittingSpools({ lengthKm = 0, maxOdMm = 0, maxLengthMm = 0, maxWeig
 }
 return { SERIES_A_TABLE, SERIES_R_TABLE, SERIES_L_TABLE, SERIES_U_LENGTHS, SERIES_U_ENVELOPES, dims, findFittingSpools };
 })();
-const m8 = (() => {
+const m11 = (() => {
 /** Picks a dry-use spool, its set and the factory time. Pure: used by the build, the browser and the tests. */
-const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, dims } = m7;
-const { inches, miles, pounds } = m5;
+const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, dims } = m10;
+const { inches, miles, pounds } = m8;
 
 const LENGTHS = SERIES_R_TABLE.map((r) => r.km);
 const IN_QUOTE = "In your quote";
@@ -594,10 +820,10 @@ function spoolQuoteQuery({ series, km, set, qty, ref }) {
 }
 return { LENGTHS, IN_QUOTE, SHELLS, SETS, kg, setByItems, factoryTime, pickSpool, shortestThatFits, spoolQuoteQuery };
 })();
-const m6 = (() => {
+const m9 = (() => {
 /** From a place and a length to catalog spools, with what sets each series apart. */
-const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, SERIES_U_ENVELOPES, SERIES_U_LENGTHS, dims } = m7;
-const { factoryTime, kg } = m8;
+const { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, SERIES_U_ENVELOPES, SERIES_U_LENGTHS, dims } = m10;
+const { factoryTime, kg } = m11;
 
 const ARAMID_DRY = SERIES_A_TABLE.filter((r) => r.sku === "OPYR-A03-AR");
 const GRAY = SERIES_A_TABLE.filter((r) => r.sku !== "OPYR-A03-AR");
@@ -656,8 +882,9 @@ return { U_CABLE, drySpools, LONGEST_SPOOL_KM, madeToOrder, aramidSpool, caniste
 const m2 = (() => {
 /** How much fiber to order, on which spool, and how many. */
 const { calculateLinkBudget } = m3;
-const { quoteHref, round } = m4;
-const { LONGEST_SPOOL_KM, STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } = m6;
+const { lengthBar } = m4;
+const { quoteHref, round } = m7;
+const { LONGEST_SPOOL_KM, STANDARD_OPTICS_KM, aramidSpool, canisters, drySpools, madeToOrder, spoolTable } = m9;
 
 const LONGEST_PAIR_KM = 60;
 
@@ -698,6 +925,13 @@ function warnings(v, km, row, light) {
   return out;
 }
 
+/** Route, detours and the way back, then the reserve on top. */
+function picture(v, km, row, name) {
+  const extra = v.extraM / 1000;
+  const laid = (v.routeKm + extra) * (v.trip === "return" ? 2 : 1);
+  return lengthBar({ holdsKm: Math.max(row.holdsKm, 0.05), spoolName: row.sku || name, pieces: [{ name: "Distance one way", value: v.routeKm }, { name: "Shaft, depth and detours", value: extra }, { name: "Way back", value: laid - v.routeKm - extra }, { name: `Reserve ${v.reservePct}%`, value: Math.max(0, km - laid) }] });
+}
+
 function run(v) {
   const km = fiberForRun(v);
   const pieces = v.runs + v.spares;
@@ -713,8 +947,9 @@ function run(v) {
   return {
     tone: tooLong ? "bad" : !fitting || light.margin1310 < 3 ? "warn" : "good",
     headline: tooLong ? `${km} km does not fit on one spool` : `Order ${pieces} × ${name}`,
+    ...(!tooLong && { picture: picture(v, km, row, `Series ${series}, to order,`) }),
     kpis: [
-      ["Fiber for one run", `${km} km`],
+      ["Fiber for one run", `${km} km`, true],
       ["Spools", `${v.runs} for the job, ${v.spares} spare`],
       ["Weight of one", row.weight],
       ["Factory time", row.time],
@@ -733,7 +968,7 @@ function run(v) {
 
 const FIBER_ORDER = {
   id: "fiber-order",
-  page: "/tools/system-configurator/",
+  page: "/tools/fiber-length-calculator/",
   mcp: "plan_fiber_order",
   title: "How much fiber should you order?",
   lead: "Route, detours, way back and spares in one go. You get the spool and the number of pieces.",
@@ -753,7 +988,7 @@ const FIBER_ORDER = {
 };
 return { fiberForRun, FIBER_ORDER };
 })();
-const m10 = (() => {
+const m13 = (() => {
 /**
  * What makes each product, cable, vehicle and ground different. The field tools only read this table,
  * so a new model needs a new row here and no new code. allow-god-file: data only.
@@ -944,7 +1179,111 @@ const UNITS = {
 };
 return { FIBERS, GROUP_INDEX, PART_LIMITS, CABLES, ROUTES, WATERS, PULLERS, VEHICLES, BATTERY_COLD, GROUNDS, CAMERAS, SENSORS, PAIRS, SUPPLY_VOLTS, UNITS };
 })();
-const m11 = (() => {
+const m14 = (() => {
+/** Pull over distance: the dragged cable climbs with every bend, the fiber from a spool stays at the bottom. */
+const { newtons } = m7;
+const { BAD, HAIR, INK_2, INK_3, circle, el, figure, path, rect, soft, svg, text, textWidth } = m5;
+
+const W = 360;
+const H = 252;
+const FROM = 44;
+const TO = W - 14;
+const TOP = 52;
+const BASE = H - 40;
+const CABLE_LINE = "#c2410c";
+const FIBER_LINE = "#0369a1";
+
+const nice = (max, count) => [1, 2, 5].flatMap((k) => [-2, -1, 0, 1, 2, 3, 4].map((e) => k * 10 ** e)).sort((a, b) => a - b).find((s) => max / s <= count);
+const short = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString("en-US", { maximumFractionDigits: 2 }));
+const plain = (words) => words.split(" (")[0];
+
+/** Points of a curve, cut off where it leaves the chart. */
+function curve(pullOf, lengthM, x, y, maxN) {
+  const points = [];
+  for (let i = 0; i <= 60; i += 1) {
+    const m = (lengthM * i) / 60;
+    const n = pullOf(m);
+    points.push([x(m), y(Math.min(n, maxN))]);
+    if (n > maxN) break;
+  }
+  return `M${points.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}`;
+}
+
+function limitLine(y, words, dashed) {
+  return path(`M${FROM} ${y}H${TO}`, { stroke: INK_2, "stroke-width": 1.5, ...(dashed && { "stroke-dasharray": "6 4" }) }) + text(FROM + 6, y - 5, words, { size: 11, fill: INK_2, ...soft() });
+}
+
+/** Name and end value of both lines. */
+const key = (cableN, fiberN) => [["Dragged cable", cableN, CABLE_LINE], ["Fiber from a spool", fiberN, FIBER_LINE]].map(([name, n, colour], i) => {
+  const x = 10 + i * 172;
+  return rect(x, 8, 4, 28, { fill: colour }) + figure(x + 11, 20, plain(newtons(n)), { size: 14, weight: 700 }) + text(x + 11 + textWidth(plain(newtons(n)), 14) + 6, 20, newtons(n).split(" (")[1]?.replace(")", "") ?? "", { size: 10.5, fill: INK_2 }) + text(x + 11, 34, name, { size: 11.5, fill: INK_2 });
+}).join("");
+
+/** cable(m), fiber(m): pull in newtons after m meters. leftN: what the vehicle can pull. half: the part we plan with. */
+function pullChart({ cable, fiber, lengthM, leftN, half }) {
+  const [cableN, fiberN] = [cable(lengthM), fiber(lengthM)];
+  // A pull far above the vehicle leaves the chart at the top, otherwise its limit could not be read any more.
+  const maxN = Math.max(1, leftN > 0 ? Math.min(Math.max(cableN, leftN), leftN * 2.4) : cableN) * 1.12;
+  const x = (m) => FROM + (m / lengthM) * (TO - FROM);
+  const y = (n) => BASE - (n / maxN) * (BASE - TOP);
+  const stepN = nice(maxN, 5);
+  const stepKm = nice(lengthM / 1000, 5);
+  const across = Array.from({ length: Math.floor(maxN / stepN) + 1 }, (_, i) => i * stepN);
+  const along = Array.from({ length: Math.floor(lengthM / 1000 / stepKm + 1e-9) + 1 }, (_, i) => i * stepKm);
+  const out = cableN > maxN;
+  const inner = [
+    key(cableN, fiberN),
+    leftN > 0 ? rect(FROM, TOP, TO - FROM, y(leftN) - TOP, { fill: BAD, opacity: 0.08 }) : "",
+    across.map((n) => path(`M${FROM} ${y(n)}H${TO}`, { stroke: n ? HAIR : INK_3 }) + figure(FROM - 6, y(n) + 4, short(n), { size: 10, fill: INK_3, anchor: "end" })).join(""),
+    along.map((km) => path(`M${x(km * 1000)} ${BASE}v5`, { stroke: INK_3 }) + figure(x(km * 1000), BASE + 17, short(km), { size: 10, fill: INK_3, anchor: "middle" })).join(""),
+    text(FROM - 6, TOP - 5, "N", { size: 11, fill: INK_3, anchor: "end" }),
+    text((FROM + TO) / 2, H - 8, "km from the entrance", { size: 11, fill: INK_3, anchor: "middle" }),
+    path(curve(fiber, lengthM, x, y, maxN), { stroke: FIBER_LINE, "stroke-width": 2.5 }),
+    path(curve(cable, lengthM, x, y, maxN), { stroke: CABLE_LINE, "stroke-width": 2.5, "stroke-linejoin": "round" }),
+    leftN > 0 ? limitLine(y(leftN), `Your vehicle pulls ${newtons(leftN)}`) + (y(leftN * half) - y(leftN) > 18 ? limitLine(y(leftN * half), "Half of it: plan up to here", true) : "") : "",
+    circle(TO, y(fiberN), 4, { fill: FIBER_LINE, stroke: "#fff", "stroke-width": 1.5 }),
+    out ? "" : circle(TO, y(cableN), 4, { fill: CABLE_LINE, stroke: "#fff", "stroke-width": 1.5 }),
+  ].join("");
+  return svg(W, H, `Pull after ${short(lengthM / 1000)} km: dragged cable ${newtons(cableN)}, fiber from a spool ${newtons(fiberN)}, vehicle ${newtons(leftN)}`, inner, { role: "img" });
+}
+
+const BOX_H = 26;
+const block = (x, y, w, h, extra = {}) => rect(x, y, w, h, { rx: 3, fill: "#fff", stroke: INK_2, "stroke-width": 1.3, ...extra });
+
+/**
+ * What goes in at the vehicle, through the pair, to the surface. inputs: names. below: extra SVG under the diagram.
+ * state: "good" or anything else, then the vehicle unit is outlined in red.
+ */
+function signalDiagram({ inputs, vehicle, topside, distanceKm, state, below = () => "", belowH = 0 }) {
+  const rows = inputs.length > 5 ? [...inputs.slice(0, 4), `${inputs.length - 4} more`] : inputs.length ? inputs : ["No signals yet"];
+  const top = 30;
+  const h = Math.max(74, rows.length * (BOX_H + 6) - 6);
+  const mid = top + h / 2;
+  const first = mid - (rows.length * (BOX_H + 6) - 6) / 2;
+  const edge = state === "good" ? {} : { stroke: BAD, "stroke-width": 2 };
+  const size = (sku) => Math.min(10.5, 74 / (sku.length * 0.6));
+  const unit = (px, name, sku, w, more) => block(px, mid - 30, w, 60, more) + text(px + w / 2, mid - 6, name, { size: 11.5, weight: 700, anchor: "middle" }) + figure(px + w / 2, mid + 12, sku, { size: size(sku), fill: INK_2, anchor: "middle" });
+  const wires = rows.map((name, i) => {
+    const y = first + i * (BOX_H + 6) + BOX_H / 2;
+    return path(`M112 ${y}H122V${mid - 20 + (40 * (i + 0.5)) / rows.length}H134`, { stroke: INK_3, "stroke-width": 1.3 }) + block(6, y - BOX_H / 2, 106, BOX_H) + text(14, y + 4, name, { size: Math.min(11.5, 92 / (name.length * 0.56)), weight: 600 });
+  }).join("");
+  const words = `${distanceKm} km`;
+  const inner = [
+    text(6, 14, "On the vehicle", { size: 11, weight: 600, fill: INK_3 }),
+    text(W - 6, 14, "At the surface", { size: 11, weight: 600, fill: INK_3, anchor: "end" }),
+    wires,
+    path(`M216 ${mid}H272`, { stroke: "#a16207", "stroke-width": 5 }) + path(`M216 ${mid}H272`, { stroke: "#eab308", "stroke-width": 3 }),
+    figure(244, mid - 9, words, { size: Math.min(11.5, 50 / (words.length * 0.6)), weight: 700, anchor: "middle" }),
+    text(244, mid + 18, "one fiber", { size: 10.5, fill: INK_3, anchor: "middle" }),
+    unit(134, "Board", vehicle, 82, edge),
+    unit(272, "Unit", topside, 82, edge),
+    el("g", {}, below(top + h + 16)),
+  ].join("");
+  return svg(W, top + h + 8 + belowH, `${rows.join(", ")} through ${vehicle} and ${topside} over ${distanceKm} km`, inner, { role: "img" });
+}
+return { pullChart, signalDiagram };
+})();
+const m15 = (() => {
 /**
  * The physics of a cable behind a vehicle. Numbers in newtons and meters, no texts.
  *
@@ -953,7 +1292,7 @@ const m11 = (() => {
  * over the route this becomes dT/dx = a + b·T, so T(L) = (a/b)·(e^(bL) − 1). Where the bends really are matters:
  * all at the start they cost nothing (T = a·L), all at the end they multiply everything (T = a·L·e^(bL)).
  */
-const { WATERS } = m10;
+const { WATERS } = m13;
 
 const G = 9.80665;
 /** Along the cable: 0.01–0.03 is the usual range, https://www.joet.org/journal/view.php?number=3269 */
@@ -1012,15 +1351,16 @@ function pullLeft({ pullN, massKg = 0, climbDeg = 0, fullMs = 0, waterMs = 0 }) 
 }
 return { weightPerM, pullTerms, laidTerms, pullAlong, pullAt, reachFor, pullLeft };
 })();
-const m9 = (() => {
+const m12 = (() => {
 /**
  * Drag a cable behind the vehicle, or let the fiber pay out? The physics sits in cable-pull.mjs.
  * Fiber from a spool on the vehicle: the laid part lies still, so only a current can pull on it.
  */
-const { CABLES, PULLERS, ROUTES, WATERS } = m10;
-const { isGiven, newtons, optionsOf, quoteHref, round, thousands } = m4;
-const { laidTerms, pullAt, pullLeft, pullTerms, reachFor } = m11;
-const { U_CABLE, aramidSpool, canisters, drySpools, spoolTable } = m6;
+const { CABLES, PULLERS, ROUTES, WATERS } = m13;
+const { pullChart } = m14;
+const { isGiven, newtons, optionsOf, quoteHref, round, thousands } = m7;
+const { laidTerms, pullAt, pullLeft, pullTerms, reachFor } = m15;
+const { U_CABLE, aramidSpool, canisters, drySpools, spoolTable } = m9;
 
 /** Half of the pull stays free for driving and steering. */
 const USABLE_PULL = 0.5;
@@ -1043,8 +1383,10 @@ function compare(v, spool) {
   const pull = pullAt(terms, lengthM);
   const left = pullLeft({ pullN: v.pullN, massKg: PULLERS[v.puller].massKg, climbDeg: v.climbDeg, fullMs: route.wet ? v.fullMs : 0, waterMs });
   const fiber = route.wet ? { odMm: Number(spool.od), gPerM: U_CABLE[spool.od].gPerKm / 1000 } : null;
-  const laid = fiber ? pullAt(laidTerms({ ...common, cable: fiber, flowMs: v.flowMs }), lengthM) : 0;
+  const laidBy = fiber ? laidTerms({ ...common, cable: fiber, flowMs: v.flowMs }) : { a: 0, b: 0 };
+  const laid = pullAt(laidBy, lengthM);
   return {
+    terms, laidBy, lengthM,
     cable, pull, left, laid,
     worst: terms.a * lengthM * Math.exp(terms.b * lengthM),
     share: left > 0 ? pull / left : Infinity,
@@ -1100,12 +1442,13 @@ function run(v) {
   const massKg = PULLERS[v.puller].massKg ?? 0;
   return {
     ...verdict(v, sums),
+    picture: pullChart({ cable: (m) => pullAt(sums.terms, m), fiber: (m) => pullAt(sums.laidBy, m), lengthM: sums.lengthM, leftN: left, half: USABLE_PULL }),
     kpis: [
-      ["Pull at the vehicle, dragged cable", newtons(pull)],
-      ["Pull that the vehicle has left", newtons(left)],
+      ["Pull at the vehicle, dragged cable", newtons(pull), true],
+      ["Pull that the vehicle has left", newtons(left), left > 0],
       ["Share that the cable takes", percent(share)],
       ["Cable reaches about", Number.isFinite(reachKm) ? `${round(reachKm, reachKm < 1 ? 2 : 1)} km` : "no limit found"],
-      [`Pull of the laid fiber${v.flowMs < 0 && route.wet ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N"],
+      [`Pull of the laid fiber${v.flowMs < 0 && route.wet ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N", true],
     ],
     steps: advice(v, sums),
     table: rows.length ? spoolTable(rows) : null,
@@ -1153,11 +1496,13 @@ const ROUTE_PULL = {
 };
 return { ROUTE_PULL };
 })();
-const m12 = (() => {
+const m16 = (() => {
 /** Which transceiver pair carries these signals? Checks every pair and says why one does not fit. */
 const { calculateLinkBudget } = m3;
-const { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } = m10;
-const { isGiven, optionsOf, quoteHref, round } = m4;
+const { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } = m13;
+const { loadBar } = m4;
+const { signalDiagram } = m14;
+const { isGiven, optionsOf, quoteHref, round } = m7;
 
 const LINE_MBPS = 100;
 /** Planning limit for a 100 Mbit/s line that also carries control data. */
@@ -1238,7 +1583,7 @@ const listed = (v) => [
   v.analogCams && plural(v.analogCams, "analog camera"),
   ...linesOf(v).map((kind) => SERIAL[kind]),
   VIDEO[v.video],
-].filter(Boolean).join(", ");
+].filter(Boolean);
 
 function verdict(best, blocked) {
   if (best.no.length) return { tone: "warn", headline: "No standard pair does all of this" };
@@ -1254,23 +1599,27 @@ function run(v) {
   const [best] = judged;
   const more = extras(v, mbps);
   const light = lightLeft(best.pair, v.distanceKm);
-  const signals = listed(v) || "no signals yet";
+  const signals = listed(v).join(", ") || "no signals yet";
   return {
     ...verdict(best, more.length > 0),
+    picture: signalDiagram({
+      inputs: listed(v), vehicle: best.pair.vehicle || best.pair.topside, topside: best.pair.topside, distanceKm: v.distanceKm, state: best.no.length ? "bad" : "good",
+      ...(mbps > 0 && { below: (y) => loadBar(mbps, { line: LINE_MBPS, usable: USABLE_MBPS }, y), belowH: 34 }),
+    }),
     kpis: [
-      ["Vehicle side", best.pair.vehicle || best.pair.topside],
-      ["Surface side", best.pair.topside],
+      ["Vehicle side", best.pair.vehicle || best.pair.topside, true],
+      ["Surface side", best.pair.topside, true],
       ["Board", best.pair.boardG ? `${best.pair.boardG} g, ${best.pair.board}` : best.pair.board],
-      ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none"],
+      ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none", mbps > 0],
       ["Light left, cautious", `${round(light, 1)} dB`],
       ["Range of the pair", `${best.pair.rangeKm} km`],
     ],
-    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : [])],
+    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : []), ...(v.device ? [`Not sure about ${v.device}? We compare its data sheet with our ports and answer in writing.`] : [])],
     table: { head: ["Pair", "Your signals", "What sets it apart"], rows: judged.map((j) => [j.pair.name, answer(j), j.pair.trait]) },
     note: `Checked: ${signals}, ${v.distanceKm} km. Plan with up to ${USABLE_MBPS} Mbit/s, so that control data always gets through.`,
     quote: {
       label: "Get a quote for this pair",
-      href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": signals, ref: "tool:signal-match" }),
+      href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": v.device ? `${signals}. Device: ${v.device}` : signals, ref: "tool:signal-match" }),
     },
     data: { pair: best.pair.name, topside: best.pair.topside, vehicle: best.pair.vehicle, networkMbps: mbps, marginDb: round(light, 1), fits: !best.no.length && !more.length, confirm: best.ask, problems: best.no },
   };
@@ -1312,20 +1661,214 @@ const SIGNAL_MATCH = {
     { id: "distanceKm", label: "Fiber on the spool (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
     { id: "volts", label: "Supply on the vehicle (V)", max: 1000, value: 12, more: true },
     { id: "maxBoardG", label: "Heaviest board (g), 0 = no limit", max: 5000, value: 0, more: true },
+    { id: "device", label: "Camera or controller, maker and model", type: "text", hint: "optional", value: "", more: true },
   ],
   run,
 };
 return { judgePair, SIGNAL_MATCH };
 })();
-const m13 = (() => {
+const m19 = (() => {
+/**
+ * Optical plugs: their colours and whether they go into our parts.
+ * Colours: single-mode PC/UPC blue, APC green (FOA colour code guide, https://www.thefoa.org/tech/ColCodes.htm, read 2026-12-23).
+ */
+const PLUG_COLOURS = { UPC: "#2563eb", APC: "#15803d" };
+const NO_PLUG = "#64748b";
+const USUAL = "FC/UPC";
+
+/** Our parts take FC plugs. The vehicle board that is built to order also comes with LC. */
+const TAKES = { "OPYR-T-UUV": ["FC", "LC"] };
+
+const plugParts = (plug) => {
+  const [type, polish = ""] = String(plug).split("/");
+  return { type, polish };
+};
+const plugColour = (plug) => PLUG_COLOURS[plugParts(plug).polish] ?? NO_PLUG;
+
+/** What is wrong with this plug at one of our units, or null. No unit (the buyer's own converter): nothing to check. */
+function plugProblem(plug, unit) {
+  if (!unit) return null;
+  const { type, polish } = plugParts(plug);
+  if (!polish) return { mates: true, short: "Splice it", text: `A bare pigtail has to be spliced before it goes into ${unit}.` };
+  if (polish === "APC") return { mates: false, short: "Does not mate", text: `A green APC plug does not mate with a blue UPC one. Choose ${USUAL} at ${unit}, or add a patch cord ${USUAL} to ${plug}.` };
+  const takes = TAKES[unit] ?? ["FC"];
+  if (!takes.includes(type)) return { mates: false, short: "Does not fit", text: `${unit} takes ${takes.join(" or ")} plugs. Choose ${USUAL}, or add a patch cord ${USUAL} to ${plug}.` };
+  return null;
+}
+
+/** Two plugs that meet in an adapter: they need the same polish, and an adapter for both types. */
+function pairProblem(a, b) {
+  const one = plugParts(a);
+  const two = plugParts(b);
+  if (!one.polish || !two.polish) return null;
+  if (one.polish !== two.polish) return { mates: false, text: "Green APC and blue UPC do not mate: the end faces are cut at different angles. Light is lost and the faces can be scratched." };
+  return null;
+}
+return { PLUG_COLOURS, plugParts, plugColour, plugProblem, pairProblem };
+})();
+const m18 = (() => {
+/** A patch cord with both plugs in their real colours, the sockets they go into, and a close look at how the end faces meet. */
+const { PLUG_COLOURS, plugColour, plugParts } = m19;
+const { BAD, CABLE, CABLE_EDGE, INK, INK_2, INK_3, dimension, el, hatch, mark, paper, path, rect, svg, text } = m5;
+
+const METAL = "#e2e8f0";
+const EDGE = "#475569";
+const W = 380;
+const H = 268;
+const Y = 58;
+
+/** Jacket: line width, colour and edge. */
+function look(jacket) {
+  if (jacket.startsWith("0.9")) return [4, "#ffffff", "#94a3b8"];
+  if (jacket.startsWith("Armored")) return [9, "#94a3b8", EDGE];
+  if (jacket.startsWith("Waterproof")) return [9, "#1f2937", "#000000"];
+  return [jacket.startsWith("2.0") ? 6 : 8, CABLE, CABLE_EDGE];
+}
+
+/** The body of each type, drawn from its tip at 0 to the right. A metal FC or ST plug wears its colour on the boot. */
+const BODIES = {
+  FC: () => rect(0, -4, 10, 8, { fill: METAL, stroke: EDGE }) + rect(10, -12, 20, 24, { rx: 3, fill: METAL, stroke: EDGE }) + path("M15 -12v24M20 -12v24M25 -12v24", { stroke: "#94a3b8" }),
+  ST: () => rect(0, -4, 12, 8, { fill: METAL, stroke: EDGE }) + rect(12, -11, 18, 22, { rx: 6, fill: METAL, stroke: EDGE }) + path("M16 -11l8 10", { stroke: EDGE, "stroke-width": 2 }),
+  SC: (c) => rect(0, -4, 6, 8, { fill: METAL, stroke: EDGE }) + rect(6, -12, 26, 24, { rx: 2, fill: c }) + rect(12, -12, 5, 24, { fill: "#fff", opacity: 0.35 }),
+  LC: (c) => rect(0, -3, 6, 6, { fill: METAL, stroke: EDGE }) + rect(6, -8, 24, 16, { rx: 2, fill: c }) + path("M10 -8l14 -7", { stroke: c, "stroke-width": 3, "stroke-linecap": "round" }),
+};
+
+function plug(kind, x, turned) {
+  const colour = plugColour(kind);
+  const body = BODIES[plugParts(kind).type](colour) + path("M32 -7L58 -4V4L32 7Z", { fill: colour });
+  return el("g", { transform: `translate(${x} ${Y})${turned ? " scale(-1 1)" : ""}` }, body);
+}
+
+function socket(polish, x) {
+  const colour = PLUG_COLOURS[polish] ?? "#94a3b8";
+  return rect(x, Y - 24, 26, 48, { rx: 3, fill: "#fff", stroke: colour, "stroke-width": 3.5, ...(polish === "any" && { "stroke-dasharray": "5 4" }) }) + rect(x + 8, Y - 7, 10, 14, { rx: 2, fill: colour });
+}
+
+const VIEW = { w: 176, h: 84, top: 128 };
+const HALF = 25;
+/** An APC end face is cut at 8 degrees (https://www.servethehome.com/apc-and-upc-in-fiber-connectors-and-why-this-matters/, read 2026-12-23). */
+const SLANT = Math.tan((8 * Math.PI) / 180) * HALF;
+
+/** Both glass ends from the side: flat on flat or 8° on 8° touch, a mixed pair leaves a gap. */
+function faces(x, plugPolish, socketPolish) {
+  const { w, h, top } = VIEW;
+  const [cx, cy] = [x + w / 2, top + 36];
+  const known = socketPolish !== "any";
+  const [a, b] = [plugPolish === "APC" ? SLANT : 0, (known ? socketPolish : plugPolish) === "APC" ? SLANT : 0];
+  const apart = a === b ? 0 : SLANT;
+  const [left, right] = [cx - apart / 2 - 0.8, cx + apart / 2 + 0.8];
+  const ferrule = (d, colour, dashed) => path(d, { fill: METAL, stroke: colour, "stroke-width": 1.8, ...(dashed && { "stroke-dasharray": "4 3", "fill-opacity": 0.5 }) });
+  const glass = (from, to) => path(`M${from} ${cy}H${to}`, { stroke: CABLE, "stroke-width": 4 });
+  const gap = apart ? path(`M${left + a} ${cy - HALF}L${right + b} ${cy - HALF}L${right - b} ${cy + HALF}L${left - a} ${cy + HALF}Z`, { fill: BAD, "fill-opacity": 0.75 }) : "";
+  const words = apart ? "8° meets flat: air gap" : a ? "8° on 8°: they touch" : "Flat on flat: they touch";
+  return rect(x, top, w, h, { rx: 3, fill: "#fff", stroke: apart ? BAD : "#cbd5e1", "stroke-width": apart ? 1.8 : 1.2 })
+    + ferrule(`M${x + 12} ${cy - HALF}H${left + a}L${left - a} ${cy + HALF}H${x + 12}Z`, plugColour(`X/${plugPolish}`))
+    + ferrule(`M${x + w - 12} ${cy - HALF}H${right + b}L${right - b} ${cy + HALF}H${x + w - 12}Z`, known ? PLUG_COLOURS[socketPolish] : INK_3, !known)
+    + [cy - HALF + 1, cy + 6].map((y) => hatch(x + 13, y, w / 2 - 20, 18, { step: 7, stroke: "#c3cedb" }) + (known ? hatch(cx + 7, y, w / 2 - 20, 18, { step: 7, stroke: "#c3cedb" }) : "")).join("")
+    + glass(x + 12, left) + glass(right, x + w - 12) + gap
+    + text(x + w / 2, top + h - 8, known ? words : a ? "8° face: needs an 8° socket" : "Flat face: needs a flat socket", { size: 11.5, weight: 600, fill: apart ? BAD : INK_2, anchor: "middle" });
+}
+
+/** One plug, large, for a guide. */
+const plugPicture = (kind) => svg(150, 78, `${kind} plug`, el("g", { transform: `translate(8 ${39 - Y * 2}) scale(2)` }, plug(kind, 2, false)) + path("M124 39H150", { stroke: CABLE_EDGE, "stroke-width": 13 }) + path("M124 39H150", { stroke: CABLE, "stroke-width": 10 }), { role: "img" });
+
+/** How two polished ends meet. */
+const facePicture = (a, b) => svg(VIEW.w + 4, VIEW.h + 4, `${a} on ${b}`, el("g", { transform: `translate(2 ${2 - VIEW.top})` }, faces(0, a, b)), { role: "img" });
+
+const caption = (end, kind, polish, x, anchor) => text(x, Y + 44, `End ${end}: ${kind}`, { size: 14, weight: 700, anchor })
+  + text(x, Y + 60, polish === "any" ? "socket not known" : `into ${polish === "APC" ? "an" : "a"} ${polish} socket`, { size: 12, fill: INK_2, anchor });
+
+function cordDrawing({ plugA, plugB, socketA, socketB, lengthM, jacket, problems }) {
+  const [width, colour, edge] = look(jacket);
+  const line = `M100 ${Y}C150 ${Y} 150 20 190 20S230 ${Y} 280 ${Y}`;
+  const cord = path(line, { stroke: edge, "stroke-width": width + 2 }) + path(line, { stroke: colour, "stroke-width": width, ...(jacket.startsWith("Armored") && { "stroke-dasharray": "3 2" }) });
+  const y = H - 30;
+  const words = `${lengthM} m`;
+  const inner = [
+    paper(0, 0, W, H),
+    socket(socketA, 4), socket(socketB, W - 30),
+    cord,
+    plug(plugA, 42, false), plug(plugB, W - 42, true),
+    problems.a ? mark(36, Y - 32, "bad") : "", problems.b ? mark(W - 36, Y - 32, "bad") : "",
+    caption("A", plugA, socketA, 4, "start"), caption("B", plugB, socketB, W - 4, "end"),
+    faces(4, plugParts(plugA).polish, socketA), faces(W - 4 - VIEW.w, plugParts(plugB).polish, socketB),
+    path(`M5 ${y - 8}v16M${W - 5} ${y - 8}v16`, { stroke: INK_3 }),
+    dimension([5, y], [W - 5, y], words, { size: 13, stroke: INK }),
+    text(W / 2, H - 6, jacket, { size: 12, fill: INK_2, anchor: "middle" }),
+  ].join("");
+  return svg(W, H, `Patch cord ${plugA} to ${plugB}, ${lengthM} m`, inner, { role: "img" });
+}
+return { plugPicture, facePicture, cordDrawing };
+})();
+const m17 = (() => {
+/** A patch cord with its own plug at each end. Says at once when a plug does not go into the equipment. */
+const { cordDrawing } = m18;
+const { pairProblem, plugParts } = m19;
+const { quoteHref } = m7;
+
+const PLUGS = ["FC/UPC", "FC/APC", "LC/UPC", "LC/APC", "SC/UPC", "SC/APC", "ST/UPC"].map((p) => [p, p]);
+const SOCKETS = [["any", "I do not know"], ["UPC", "Blue: UPC"], ["APC", "Green: APC"]];
+const JACKETS = ["0.9 mm white", "2.0 mm PVC", "2.0 mm LSZH", "3.0 mm PVC", "3.0 mm LSZH", "Armored 3.0 mm", "Waterproof outdoor"].map((j) => [j, j]);
+/** Factory limit per UPC plug, as on the transceiver page. */
+const DB_PER_PLUG = 0.3;
+
+const itemOf = (jacket) => (jacket.startsWith("0.9") ? "0.9 mm patch cord" : jacket.startsWith("Armored") ? "Armored patch cord" : jacket.startsWith("Waterproof") ? "Waterproof patch cord" : "Patch cord");
+
+function run(v) {
+  const wrong = (plug, socket) => (socket === "any" ? null : pairProblem(plug, `${plugParts(plug).type}/${socket}`));
+  const problems = { a: wrong(v.plugA, v.socketA), b: wrong(v.plugB, v.socketB) };
+  const ends = Object.entries(problems).filter(([, p]) => p).map(([end]) => end.toUpperCase());
+  const polish = [plugParts(v.plugA).polish, plugParts(v.plugB).polish];
+  const allUpc = polish.every((p) => p === "UPC");
+  const unknown = v.socketA === "any" || v.socketB === "any";
+  return {
+    tone: ends.length ? "warn" : "good",
+    headline: ends.length ? `Wrong plug at end ${ends.join(" and ")}` : `${v.plugA} to ${v.plugB}, ${v.lengthM} m`,
+    picture: cordDrawing({ ...v, problems }),
+    kpis: [["Loss of both plugs", allUpc ? `${(DB_PER_PLUG * 2).toFixed(1)} dB or less` : "In your quote"], ["Jacket", v.jacket, true]],
+    steps: [
+      ...(ends.length ? [`${(problems.a ?? problems.b).text} Choose the ${ends.length > 1 ? "other colors" : `other color at end ${ends[0]}`}.`] : []),
+      ...(!ends.length && polish[0] !== polish[1] ? ["This cord joins blue UPC equipment to green APC equipment."] : []),
+      ...(unknown ? ["Look at the socket of your equipment: blue is UPC, green is APC."] : []),
+    ],
+    note: "Single-mode fiber. On a metal FC plug the color is on the boot: green for APC, blue or black for UPC. Made to your length. One cord is enough.",
+    quote: {
+      label: "Get a quote for this cord",
+      href: quoteHref({ series: "ACC", connector: v.plugA, "p.connectorB": v.plugB, "p.item": itemOf(v.jacket), "p.cordLength": v.lengthM, "p.jacket": v.jacket, ref: "tool:patch-cord" }),
+    },
+    data: { plugA: v.plugA, plugB: v.plugB, mates: !ends.length },
+  };
+}
+
+const PATCH_CORD = {
+  id: "patch-cord",
+  mcp: "design_patch_cord",
+  page: "/tools/fiber-patch-cable-configurator/",
+  title: "Build a patch cord",
+  lead: "Choose the plug for each end. Wrong pairs are marked red.",
+  ai: "Use this when someone needs a fiber patch cord or adapter cable, or asks whether two fiber plugs fit together (UPC with APC, FC with LC). Checks the plug at each end against the equipment and gives the order text.",
+  fields: [
+    { id: "plugA", label: "Plug at end A", options: PLUGS, value: "FC/UPC", must: true },
+    { id: "plugB", label: "Plug at end B", options: PLUGS, value: "LC/UPC", must: true },
+    { id: "socketA", label: "Socket it goes into, end A", options: SOCKETS, value: "any" },
+    { id: "socketB", label: "Socket it goes into, end B", options: SOCKETS, value: "any" },
+    { id: "lengthM", label: "Length (m)", min: 0.2, max: 1000, value: 3 },
+    { id: "jacket", label: "Jacket", options: JACKETS, value: "3.0 mm PVC" },
+  ],
+  run,
+};
+return { PATCH_CORD };
+})();
+const m20 = (() => {
 /**
  * Does the battery last there and back? Fiber carries no power, so this decides the job.
  * Five ways to work it out, by vehicle: see VEHICLES in traits.mjs.
  */
-const { BATTERY_COLD, GROUNDS, VEHICLES } = m10;
-const { optionsOf, quoteHref, round } = m4;
+const { BATTERY_COLD, GROUNDS, VEHICLES } = m13;
+const { batteryBar } = m4;
+const { optionsOf, quoteHref, round } = m7;
 const { fiberForRun } = m2;
-const { canisters, drySpools, madeToOrder, spoolTable } = m6;
+const { canisters, drySpools, madeToOrder, spoolTable } = m9;
 
 const G = 9.80665;
 /** Motor, gearbox and controller together. Small robots are often between 40 and 60%. */
@@ -1389,9 +1932,10 @@ function energyPlan(v) {
   const workH = v.workMin / 60;
   const keep = ((100 - v.keepPct) / 100) * BATTERY_COLD[v.cold].left;
   const hours = (km) => km * (hoursOut + hoursBack) + workH;
-  if (method === "hours") return { possible: true, unit: "h", perKm: hoursOut + hoursBack, work: workH, usable: v.runHours * keep, hours, driveW: 0 };
+  if (method === "hours") return { possible: true, unit: "h", perKm: hoursOut + hoursBack, outPerKm: hoursOut, work: workH, total: v.runHours, usable: v.runHours * keep, hours, driveW: 0 };
   const { outW, backW, holdW } = METHODS[method](v);
-  return { possible: true, unit: "Wh", perKm: hoursOut * (outW + v.onboardW) + hoursBack * (backW + v.onboardW), work: workH * (v.onboardW + holdW), usable: v.batteryWh * keep, hours, driveW: Math.max(outW, backW) };
+  const outPerKm = hoursOut * (outW + v.onboardW);
+  return { possible: true, unit: "Wh", perKm: outPerKm + hoursBack * (backW + v.onboardW), outPerKm, total: v.batteryWh, work: workH * (v.onboardW + holdW), usable: v.batteryWh * keep, hours, driveW: Math.max(outW, backW) };
 }
 
 const longestKm = (plan) => (plan.possible ? Math.max(0, (plan.usable - plan.work) / plan.perKm) : 0);
@@ -1427,12 +1971,14 @@ function numbers(plan, need, orderKm, v) {
   if (!plan.possible) return [["Fiber to order", `${orderKm} km`]];
   return [
     ["Longest distance one way", `${round(longestKm(plan), 1)} km`],
-    ["Your route needs", `${amount(need, plan.unit)} of ${amount(plan.usable, plan.unit)} ${plan.unit}`],
+    ["Your route needs", `${amount(need, plan.unit)} of ${amount(plan.usable, plan.unit)} ${plan.unit}`, true],
     plan.driveW ? ["Drive power", `${Math.round(plan.driveW)} W`] : ["Speed", `${v.speedMs} m/s`],
     ["Time for the job", `${round(plan.hours(v.routeKm), 1)} h`],
     ["Fiber to order", `${orderKm} km`],
   ];
 }
+
+const picture = (plan, v) => batteryBar({ unit: plan.unit, usable: plan.usable, total: plan.total, pieces: [{ name: "Way in", value: plan.outPerKm * v.routeKm }, { name: "Work at the far end", value: plan.work }, { name: "Way back", value: (plan.perKm - plan.outPerKm) * v.routeKm }] });
 
 function run(v) {
   const vehicle = VEHICLES[v.vehicle];
@@ -1445,6 +1991,7 @@ function run(v) {
   const spool = suited.find((r) => r.sku) ?? madeToOrder(underwater ? "U" : "A", orderKm);
   return {
     ...verdict(plan, v),
+    ...(plan.possible && { picture: picture(plan, v) }),
     kpis: numbers(plan, need, orderKm, v),
     steps: advice(plan, need, v),
     table: suited.length ? spoolTable(suited) : null,
@@ -1467,7 +2014,7 @@ const by = (...methods) => having((row) => methods.includes(row.method));
 
 const BATTERY_RANGE = {
   id: "battery-range",
-  page: "/tools/system-configurator/",
+  page: "/tools/rov-battery-life-calculator/",
   mcp: "estimate_battery_range",
   title: "Will the battery last there and back?",
   lead: "Fiber carries no power. Choose your vehicle, and its own numbers are filled in.",
@@ -1496,7 +2043,7 @@ const BATTERY_RANGE = {
 };
 return { waterPower, wheelPower, rangePower, energyPlan, longestKm, BATTERY_RANGE };
 })();
-const m15 = (() => {
+const m22 = (() => {
 /**
  * Causes of a dead or shaky link, with the test that proves each one. allow-god-file: data only.
  * when: every key must match (a list means any of these). points: how well it explains the symptoms.
@@ -1662,11 +2209,11 @@ const NOTHING_FOUND = {
 };
 return { CAUSES, NOTHING_FOUND };
 })();
-const m14 = (() => {
+const m21 = (() => {
 /** No picture, no link, or it drops out: the most likely cause first, with the test that proves it. */
-const { UNITS } = m10;
-const { CAUSES, NOTHING_FOUND } = m15;
-const { optionsOf, quoteHref } = m4;
+const { UNITS } = m13;
+const { CAUSES, NOTHING_FOUND } = m22;
+const { optionsOf, quoteHref } = m7;
 
 const SHOWN = 4;
 
@@ -1727,10 +2274,11 @@ const LINK_FAULT = {
 };
 return { likelyCauses, LINK_FAULT };
 })();
-const m16 = (() => {
+const m23 = (() => {
 /** Is a loss reading normal for this fiber and length? Works for an OTDR, a light source with power meter, or plain dB. */
-const { FIBERS, GROUP_INDEX, PART_LIMITS } = m10;
-const { isGiven, optionsOf, quoteHref, round } = m4;
+const { FIBERS, GROUP_INDEX, PART_LIMITS } = m13;
+const { readingGauge } = m4;
+const { isGiven, optionsOf, quoteHref, round } = m7;
 
 const WAVES = [1310, 1550];
 /** Clearly below what the glass itself loses: the setup of the measurement is wrong, not the fiber too good. */
@@ -1803,7 +2351,8 @@ function run(v) {
   return {
     tone,
     headline: kind === "short" ? `${headline}: at ${v.seenKm} km` : headline,
-    kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`], [`Limit at ${r.nm} nm`, `${r.high} dB`]]),
+    picture: readingGauge(rows),
+    kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`, true], [`Limit at ${r.nm} nm`, `${r.high} dB`, true]]),
     steps: ["short", "long"].includes(kind) ? [`Set the group index to ${GROUP_INDEX[1310]} at 1310 nm or ${GROUP_INDEX[1550]} at 1550 nm.`, steps[1]] : steps,
     table: { head: ["Wavelength", "You measured", "Usual", "Limit"], rows: rows.map((r) => [`${r.nm} nm`, `${r.loss} dB`, `about ${r.typical} dB`, `${r.high} dB`]) },
     note: `${fiber.name}: ${rows.map((r) => `${fiber[`limit${r.nm}`]} dB/km at ${r.nm} nm`).join(" and ")}. Plugs count up to ${PART_LIMITS.connectorDb} dB a pair, splices up to ${PART_LIMITS.spliceDb} dB (ANSI/TIA-568.3).`,
@@ -1857,35 +2406,25 @@ return { expected, READING_CHECK };
 const m1 = (() => {
 /** All field tools. The order is the order in the chat window. */
 const { FIBER_ORDER } = m2;
-const { ROUTE_PULL } = m9;
-const { SIGNAL_MATCH } = m12;
-const { BATTERY_RANGE } = m13;
-const { LINK_FAULT } = m14;
-const { READING_CHECK } = m16;
+const { ROUTE_PULL } = m12;
+const { SIGNAL_MATCH } = m16;
+const { PATCH_CORD } = m17;
+const { BATTERY_RANGE } = m20;
+const { LINK_FAULT } = m21;
+const { READING_CHECK } = m23;
 
-const FIELD_TOOLS = [FIBER_ORDER, ROUTE_PULL, SIGNAL_MATCH, BATTERY_RANGE, LINK_FAULT, READING_CHECK];
+const FIELD_TOOLS = [FIBER_ORDER, ROUTE_PULL, SIGNAL_MATCH, PATCH_CORD, BATTERY_RANGE, LINK_FAULT, READING_CHECK];
 const fieldTool = (id) => FIELD_TOOLS.find((t) => t.id === id || t.mcp === id);
 return { FIELD_TOOLS, fieldTool };
 })();
-const m19 = (() => {
-/** Makes any value safe inside HTML text and attributes. Used by the build and by the browser. */
-function esc(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-return { esc };
-})();
-const m18 = (() => {
+const m25 = (() => {
 /** Form and result of a field tool as HTML text. Used by the build (page and chat window) and by the browser. */
-const { esc } = m19;
-const { shownFields } = m4;
+const { esc } = m6;
+const { TEXT_LIMIT, shownFields } = m7;
 
 function control(f, value) {
   if (f.options) return `<select name="${f.id}">${f.options.map(([v, label]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  if (f.type === "text") return `<input type="text" name="${f.id}" value="${esc(value)}" maxlength="${TEXT_LIMIT}" placeholder="${esc(f.hint ?? "")}">`;
   if (f.type === "length") return `<input type="text" name="${f.id}" value="${esc(value)}" maxlength="24" placeholder="e.g. 7.5, or 5 miles">`;
   return `<input type="number" inputmode="decimal" name="${f.id}" value="${esc(value)}" min="${f.min ?? 0}"${f.max === undefined ? "" : ` max="${f.max}"`} step="${f.step ?? "any"}">`;
 }
@@ -1900,11 +2439,17 @@ function formHtml(tool, values) {
 
 const kpi = ([label, value]) => `<div class="kpi"><span class="kpi-label">${esc(label)}</span><strong class="num">${esc(value)}</strong></div>`;
 
-/** Everything next to the form. The comparison table is wider and has its own place below. */
-function resultHtml(r) {
-  return `<div role="status"><h3 class="ft-head">${esc(r.headline)}</h3></div>
+/**
+ * Everything next to the form. The comparison table is wider and has its own place below.
+ * level: heading level, 2 where the tool opens a page of its own.
+ * A figure marked with a third value stands in the picture already, so it only goes into the copied text.
+ */
+function resultHtml(r, level = 3) {
+  const boxes = r.kpis.filter(([, , drawn]) => !(drawn && r.picture));
+  return `<div role="status"><h${level} class="ft-head">${esc(r.headline)}</h${level}></div>
     ${r.lead ? `<p class="ft-lead">${esc(r.lead)}</p>` : ""}
-    ${r.kpis.length ? `<div class="kpi-row kpis">${r.kpis.map(kpi).join("")}</div>` : ""}
+    ${r.picture ? `<div class="chart">${r.picture}</div>` : ""}
+    ${boxes.length ? `<div class="kpi-row kpis">${boxes.map(kpi).join("")}</div>` : ""}
     ${r.steps.length ? `<ul class="check-list">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
     <p class="small muted note">${esc(r.note)}${r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Data sheet</a>` : ""}</p>
     <div class="tool-actions btns"><a class="btn btn--kevlar cta" data-cta="quote" data-field-quote href="${esc(r.quote.href)}">${esc(r.quote.label)} →</a><button class="btn btn-outline btn-sm ghost" type="button" data-field-copy>Copy the result</button></div>`;
@@ -1920,14 +2465,14 @@ function tableHtml(table) {
 function resultText(tool, r) {
   const asked = shownFields(tool, r.input).map((f) => `${f.label}: ${f.options ? f.options.find(([v]) => v === r.input[f.id])[1] : r.input[f.id]}`);
   const table = r.table ? [r.table.head.join(" | "), ...r.table.rows.map((row) => row.join(" | "))] : [];
-  return [`${tool.title} (fiberopticlinks.com)`, ...asked, "", r.headline, r.lead, ...r.kpis.map((k) => k.join(": ")), ...r.steps.map((s) => `- ${s}`), ...table, r.note].filter((line) => line !== undefined).join("\n");
+  return [`${tool.title} (fiberopticlinks.com)`, ...asked, "", r.headline, r.lead, ...r.kpis.map(([name, value]) => `${name}: ${value}`), ...r.steps.map((s) => `- ${s}`), ...table, r.note].filter((line) => line !== undefined).join("\n");
 }
 return { formHtml, resultHtml, tableHtml, resultText };
 })();
-const m17 = (() => {
+const m24 = (() => {
 /** Brings a field tool to life in the browser: on the page and in the chat window. */
-const { follow, remark, runTool, shownFields } = m4;
-const { resultHtml, tableHtml } = m18;
+const { follow, remark, runTool, shownFields } = m7;
+const { resultHtml, tableHtml } = m25;
 
 const valuesOf = (form, tool) => Object.fromEntries(tool.fields.map((f) => [f.id, form.elements[f.id].value]));
 
@@ -1960,7 +2505,7 @@ function mountField(root, tool) {
     form.querySelectorAll("[data-f]").forEach((row) => { row.hidden = !visible.has(row.dataset.f); });
     if (more) more.hidden = !more.querySelector("[data-f]:not([hidden])");
     out.dataset.tone = result.tone;
-    out.innerHTML = resultHtml(result); // every value is escaped in view.mjs
+    out.innerHTML = resultHtml(result, out.closest(".t-open") ? 2 : 3); // every value is escaped in view.mjs
     table.innerHTML = tableHtml(result.table);
   };
 
@@ -1984,8 +2529,8 @@ return { mountField };
 const m0 = (() => {
 /** Starts the calculators in index.html. */
 const { fieldTool } = m1;
-const { mountField } = m17;
-const { resultText } = m18;
+const { mountField } = m24;
+const { resultText } = m25;
 
 document.querySelectorAll("[data-field-tool]").forEach((root) => {
   const tool = fieldTool(root.dataset.fieldTool);

@@ -1,6 +1,8 @@
 /** Which transceiver pair carries these signals? Checks every pair and says why one does not fit. */
 import { calculateLinkBudget } from "../calc-core.mjs";
 import { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } from "./traits.mjs";
+import { loadBar } from "../draw/gauges.mjs";
+import { signalDiagram } from "../draw/pull-chart.mjs";
 import { isGiven, optionsOf, quoteHref, round } from "./kit.mjs";
 
 const LINE_MBPS = 100;
@@ -82,7 +84,7 @@ const listed = (v) => [
   v.analogCams && plural(v.analogCams, "analog camera"),
   ...linesOf(v).map((kind) => SERIAL[kind]),
   VIDEO[v.video],
-].filter(Boolean).join(", ");
+].filter(Boolean);
 
 function verdict(best, blocked) {
   if (best.no.length) return { tone: "warn", headline: "No standard pair does all of this" };
@@ -98,23 +100,27 @@ function run(v) {
   const [best] = judged;
   const more = extras(v, mbps);
   const light = lightLeft(best.pair, v.distanceKm);
-  const signals = listed(v) || "no signals yet";
+  const signals = listed(v).join(", ") || "no signals yet";
   return {
     ...verdict(best, more.length > 0),
+    picture: signalDiagram({
+      inputs: listed(v), vehicle: best.pair.vehicle || best.pair.topside, topside: best.pair.topside, distanceKm: v.distanceKm, state: best.no.length ? "bad" : "good",
+      ...(mbps > 0 && { below: (y) => loadBar(mbps, { line: LINE_MBPS, usable: USABLE_MBPS }, y), belowH: 34 }),
+    }),
     kpis: [
-      ["Vehicle side", best.pair.vehicle || best.pair.topside],
-      ["Surface side", best.pair.topside],
+      ["Vehicle side", best.pair.vehicle || best.pair.topside, true],
+      ["Surface side", best.pair.topside, true],
       ["Board", best.pair.boardG ? `${best.pair.boardG} g, ${best.pair.board}` : best.pair.board],
-      ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none"],
+      ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none", mbps > 0],
       ["Light left, cautious", `${round(light, 1)} dB`],
       ["Range of the pair", `${best.pair.rangeKm} km`],
     ],
-    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : [])],
+    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : []), ...(v.device ? [`Not sure about ${v.device}? We compare its data sheet with our ports and answer in writing.`] : [])],
     table: { head: ["Pair", "Your signals", "What sets it apart"], rows: judged.map((j) => [j.pair.name, answer(j), j.pair.trait]) },
     note: `Checked: ${signals}, ${v.distanceKm} km. Plan with up to ${USABLE_MBPS} Mbit/s, so that control data always gets through.`,
     quote: {
       label: "Get a quote for this pair",
-      href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": signals, ref: "tool:signal-match" }),
+      href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": v.device ? `${signals}. Device: ${v.device}` : signals, ref: "tool:signal-match" }),
     },
     data: { pair: best.pair.name, topside: best.pair.topside, vehicle: best.pair.vehicle, networkMbps: mbps, marginDb: round(light, 1), fits: !best.no.length && !more.length, confirm: best.ask, problems: best.no },
   };
@@ -156,6 +162,7 @@ export const SIGNAL_MATCH = {
     { id: "distanceKm", label: "Fiber on the spool (km, or write miles)", type: "length", min: 0.01, max: 100, value: 5 },
     { id: "volts", label: "Supply on the vehicle (V)", max: 1000, value: 12, more: true },
     { id: "maxBoardG", label: "Heaviest board (g), 0 = no limit", max: 5000, value: 0, more: true },
+    { id: "device", label: "Camera or controller, maker and model", type: "text", hint: "optional", value: "", more: true },
   ],
   run,
 };

@@ -33,7 +33,7 @@ export function mountField(root, tool) {
     form.querySelectorAll("[data-f]").forEach((row) => { row.hidden = !visible.has(row.dataset.f); });
     if (more) more.hidden = !more.querySelector("[data-f]:not([hidden])");
     out.dataset.tone = result.tone;
-    out.innerHTML = resultHtml(result); // every value is escaped in view.mjs
+    out.innerHTML = resultHtml(result, out.closest(".t-open") ? 2 : 3); // every value is escaped in view.mjs
     table.innerHTML = tableHtml(result.table);
   };
 

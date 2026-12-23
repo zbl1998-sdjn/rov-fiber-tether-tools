@@ -1,6 +1,6 @@
 # Calculators for robots on a fiber tether
 
-Six planning tools for ROVs, pipe crawlers and ground robots that trail a thin optical fiber. No dependencies, MIT license.
+Seven planning tools for ROVs, pipe crawlers and ground robots that trail a thin optical fiber. No dependencies, MIT license.
 
 **[Open them in your browser](https://zbl1998-sdjn.github.io/rov-fiber-tether-tools/)**, or download `index.html` and use it offline.
 
@@ -9,11 +9,12 @@ Six planning tools for ROVs, pipe crawlers and ground robots that trail a thin o
 | `fiber-order` | How much fiber and how many spools does the job need, with detours, way back and spares? |
 | `route-pull` | How hard does a dragged cable pull at the vehicle after bends, climbs and flow, and where does it stop? |
 | `signal-match` | Which transceiver pair carries these cameras, sonars, LiDARs and control signals? |
+| `patch-cord` | Do these two fiber plugs fit the sockets they go into (FC, LC, SC, ST, UPC or APC)? |
 | `battery-range` | Does the battery last there and back? |
 | `link-fault` | No picture or no link: what is the likely cause, and which test proves it? |
 | `reading-check` | Is this OTDR or power meter reading normal, or is it a dirty plug, a bend or a break? |
 
-Made by [OPTYRON](https://www.fiberopticlinks.com/), a supplier of fiber spools and transceivers. The results name our parts. The formulas work for any brand, and you can enter your own cable, vehicle and fiber.
+Made by [OPTYRON](https://www.fiberopticlinks.com/), a supplier of fiber spools and transceivers. Each result comes with a small SVG drawing (`picture`). The results name our parts. The formulas work for any brand, and you can enter your own cable, vehicle and fiber.
 
 ## Use it
 

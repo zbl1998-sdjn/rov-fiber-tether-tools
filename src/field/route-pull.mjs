@@ -3,6 +3,7 @@
  * Fiber from a spool on the vehicle: the laid part lies still, so only a current can pull on it.
  */
 import { CABLES, PULLERS, ROUTES, WATERS } from "./traits.mjs";
+import { pullChart } from "../draw/pull-chart.mjs";
 import { isGiven, newtons, optionsOf, quoteHref, round, thousands } from "./kit.mjs";
 import { laidTerms, pullAt, pullLeft, pullTerms, reachFor } from "./cable-pull.mjs";
 import { U_CABLE, aramidSpool, canisters, drySpools, spoolTable } from "./pick.mjs";
@@ -28,8 +29,10 @@ function compare(v, spool) {
   const pull = pullAt(terms, lengthM);
   const left = pullLeft({ pullN: v.pullN, massKg: PULLERS[v.puller].massKg, climbDeg: v.climbDeg, fullMs: route.wet ? v.fullMs : 0, waterMs });
   const fiber = route.wet ? { odMm: Number(spool.od), gPerM: U_CABLE[spool.od].gPerKm / 1000 } : null;
-  const laid = fiber ? pullAt(laidTerms({ ...common, cable: fiber, flowMs: v.flowMs }), lengthM) : 0;
+  const laidBy = fiber ? laidTerms({ ...common, cable: fiber, flowMs: v.flowMs }) : { a: 0, b: 0 };
+  const laid = pullAt(laidBy, lengthM);
   return {
+    terms, laidBy, lengthM,
     cable, pull, left, laid,
     worst: terms.a * lengthM * Math.exp(terms.b * lengthM),
     share: left > 0 ? pull / left : Infinity,
@@ -85,12 +88,13 @@ function run(v) {
   const massKg = PULLERS[v.puller].massKg ?? 0;
   return {
     ...verdict(v, sums),
+    picture: pullChart({ cable: (m) => pullAt(sums.terms, m), fiber: (m) => pullAt(sums.laidBy, m), lengthM: sums.lengthM, leftN: left, half: USABLE_PULL }),
     kpis: [
-      ["Pull at the vehicle, dragged cable", newtons(pull)],
-      ["Pull that the vehicle has left", newtons(left)],
+      ["Pull at the vehicle, dragged cable", newtons(pull), true],
+      ["Pull that the vehicle has left", newtons(left), left > 0],
       ["Share that the cable takes", percent(share)],
       ["Cable reaches about", Number.isFinite(reachKm) ? `${round(reachKm, reachKm < 1 ? 2 : 1)} km` : "no limit found"],
-      [`Pull of the laid fiber${v.flowMs < 0 && route.wet ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N"],
+      [`Pull of the laid fiber${v.flowMs < 0 && route.wet ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N", true],
     ],
     steps: advice(v, sums),
     table: rows.length ? spoolTable(rows) : null,

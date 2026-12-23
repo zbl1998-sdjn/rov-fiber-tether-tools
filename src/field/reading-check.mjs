@@ -1,5 +1,6 @@
 /** Is a loss reading normal for this fiber and length? Works for an OTDR, a light source with power meter, or plain dB. */
 import { FIBERS, GROUP_INDEX, PART_LIMITS } from "./traits.mjs";
+import { readingGauge } from "../draw/gauges.mjs";
 import { isGiven, optionsOf, quoteHref, round } from "./kit.mjs";
 
 const WAVES = [1310, 1550];
@@ -73,7 +74,8 @@ function run(v) {
   return {
     tone,
     headline: kind === "short" ? `${headline}: at ${v.seenKm} km` : headline,
-    kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`], [`Limit at ${r.nm} nm`, `${r.high} dB`]]),
+    picture: readingGauge(rows),
+    kpis: rows.flatMap((r) => [[`Your loss at ${r.nm} nm`, `${r.loss} dB`, true], [`Limit at ${r.nm} nm`, `${r.high} dB`, true]]),
     steps: ["short", "long"].includes(kind) ? [`Set the group index to ${GROUP_INDEX[1310]} at 1310 nm or ${GROUP_INDEX[1550]} at 1550 nm.`, steps[1]] : steps,
     table: { head: ["Wavelength", "You measured", "Usual", "Limit"], rows: rows.map((r) => [`${r.nm} nm`, `${r.loss} dB`, `about ${r.typical} dB`, `${r.high} dB`]) },
     note: `${fiber.name}: ${rows.map((r) => `${fiber[`limit${r.nm}`]} dB/km at ${r.nm} nm`).join(" and ")}. Plugs count up to ${PART_LIMITS.connectorDb} dB a pair, splices up to ${PART_LIMITS.spliceDb} dB (ANSI/TIA-568.3).`,

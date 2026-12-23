@@ -47,3 +47,7 @@ export function kmNote(text) {
 export const miles = (km) => `${Number((km / 1.609344).toFixed(1))} miles`;
 export const pounds = (g) => `${Number((g / 453.59237).toFixed(1))} lb`;
 export const inches = (mm) => Number((mm / 25.4).toFixed(1));
+
+/** Optical power: 0 dBm is 1 mW. */
+export const toMw = (dbm) => 10 ** (dbm / 10);
+export const toDbm = (mw) => 10 * Math.log10(mw);

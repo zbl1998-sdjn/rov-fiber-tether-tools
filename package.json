@@ -1,13 +1,13 @@
 {
   "name": "rov-fiber-tether-tools",
-  "version": "1.1.2",
-  "description": "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether: fiber length, cable drag, transceivers, battery range, link faults and loss readings.",
+  "version": "1.2.0",
+  "description": "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether: fiber length, cable drag, transceivers, battery range, patch cords, link faults and loss readings.",
   "type": "module",
   "exports": { ".": "./index.mjs" },
   "bin": { "rov-fiber-tether-tools": "./cli.mjs" },
   "engines": { "node": ">=20.11" },
   "scripts": { "test": "node --test" },
-  "keywords": ["rov", "ugv", "robotics", "fiber-optics", "tether", "otdr", "link-budget", "bluerov2", "pipe-inspection", "cable-pulling"],
+  "keywords": ["rov", "ugv", "robotics", "fiber-optics", "tether", "otdr", "link-budget", "bluerov2", "pipe-inspection", "cable-pulling", "patch-cord", "fiber-connectors"],
   "homepage": "https://zbl1998-sdjn.github.io/rov-fiber-tether-tools/",
   "repository": { "type": "git", "url": "git+https://github.com/zbl1998-sdjn/rov-fiber-tether-tools.git" },
   "license": "MIT"

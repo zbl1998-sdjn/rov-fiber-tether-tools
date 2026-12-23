@@ -5,6 +5,8 @@
 import { kmNote, toKm } from "../units.mjs";
 
 const G = 9.80665;
+/** Longest free text of a field, such as the model of a camera. */
+export const TEXT_LIMIT = 80;
 const NEWTONS_PER_LBF = 4.44822;
 
 export const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
@@ -34,6 +36,7 @@ const asNumber = (field, raw) => (field.type === "length" ? toKm(raw) : Number(r
 
 /** One value, made safe: an option from the list, or a number inside the limits. undefined when unusable. */
 export function readValue(field, raw) {
+  if (field.type === "text") return String(raw ?? "").trim().slice(0, TEXT_LIMIT);
   if (!isGiven(raw)) return undefined;
   if (field.options) return field.options.some(([v]) => v === String(raw)) ? String(raw) : undefined;
   const n = asNumber(field, raw);
@@ -72,7 +75,7 @@ export function readInput(tool, input = {}) {
   return values;
 }
 
-const isUsedAsGiven = (field, raw, value) => value !== undefined && (Boolean(field.options) || value === (field.step === 1 ? Math.round(asNumber(field, raw)) : asNumber(field, raw)));
+const isUsedAsGiven = (field, raw, value) => value !== undefined && (Boolean(field.options) || field.type === "text" || value === (field.step === 1 ? Math.round(asNumber(field, raw)) : asNumber(field, raw)));
 
 /** Names of given values that could not be used, so an assistant can correct itself instead of getting a silent default. */
 export function rejected(tool, input = {}) {
@@ -91,11 +94,11 @@ export function missing(tool, input = {}) {
 }
 
 /** Values that were used although nobody gave them: { bends: 4, ... }. */
-export const assumedValues = (tool, input, values) => Object.fromEntries(shownFields(tool, values).filter((f) => !isGiven(input[f.id])).map((f) => [f.id, values[f.id]]));
+export const assumedValues = (tool, input, values) => Object.fromEntries(shownFields(tool, values).filter((f) => f.type !== "text" && !isGiven(input[f.id])).map((f) => [f.id, values[f.id]]));
 
 /** What to say next to a field of a form: a converted length, or why another number was used. "" when all is well. */
 export function remark(field, raw, used) {
-  if (field.options) return { text: "", bad: false };
+  if (field.options || field.type === "text") return { text: "", bad: false };
   if (readValue(field, raw) === undefined) return { text: `No number we can read. Calculated with ${thousands(used)}.`, bad: true };
   if (!isUsedAsGiven(field, raw, used)) return { text: `From ${thousands(field.min ?? 0)} to ${thousands(field.max)}. Calculated with ${thousands(used)}.`, bad: true };
   if (field.step === 1 && used !== Number(raw)) return { text: `Calculated with ${thousands(used)}.`, bad: true };

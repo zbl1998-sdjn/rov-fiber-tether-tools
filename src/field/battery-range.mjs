@@ -3,6 +3,7 @@
  * Five ways to work it out, by vehicle: see VEHICLES in traits.mjs.
  */
 import { BATTERY_COLD, GROUNDS, VEHICLES } from "./traits.mjs";
+import { batteryBar } from "../draw/gauges.mjs";
 import { optionsOf, quoteHref, round } from "./kit.mjs";
 import { fiberForRun } from "./fiber-order.mjs";
 import { canisters, drySpools, madeToOrder, spoolTable } from "./pick.mjs";
@@ -69,9 +70,10 @@ export function energyPlan(v) {
   const workH = v.workMin / 60;
   const keep = ((100 - v.keepPct) / 100) * BATTERY_COLD[v.cold].left;
   const hours = (km) => km * (hoursOut + hoursBack) + workH;
-  if (method === "hours") return { possible: true, unit: "h", perKm: hoursOut + hoursBack, work: workH, usable: v.runHours * keep, hours, driveW: 0 };
+  if (method === "hours") return { possible: true, unit: "h", perKm: hoursOut + hoursBack, outPerKm: hoursOut, work: workH, total: v.runHours, usable: v.runHours * keep, hours, driveW: 0 };
   const { outW, backW, holdW } = METHODS[method](v);
-  return { possible: true, unit: "Wh", perKm: hoursOut * (outW + v.onboardW) + hoursBack * (backW + v.onboardW), work: workH * (v.onboardW + holdW), usable: v.batteryWh * keep, hours, driveW: Math.max(outW, backW) };
+  const outPerKm = hoursOut * (outW + v.onboardW);
+  return { possible: true, unit: "Wh", perKm: outPerKm + hoursBack * (backW + v.onboardW), outPerKm, total: v.batteryWh, work: workH * (v.onboardW + holdW), usable: v.batteryWh * keep, hours, driveW: Math.max(outW, backW) };
 }
 
 export const longestKm = (plan) => (plan.possible ? Math.max(0, (plan.usable - plan.work) / plan.perKm) : 0);
@@ -107,12 +109,14 @@ function numbers(plan, need, orderKm, v) {
   if (!plan.possible) return [["Fiber to order", `${orderKm} km`]];
   return [
     ["Longest distance one way", `${round(longestKm(plan), 1)} km`],
-    ["Your route needs", `${amount(need, plan.unit)} of ${amount(plan.usable, plan.unit)} ${plan.unit}`],
+    ["Your route needs", `${amount(need, plan.unit)} of ${amount(plan.usable, plan.unit)} ${plan.unit}`, true],
     plan.driveW ? ["Drive power", `${Math.round(plan.driveW)} W`] : ["Speed", `${v.speedMs} m/s`],
     ["Time for the job", `${round(plan.hours(v.routeKm), 1)} h`],
     ["Fiber to order", `${orderKm} km`],
   ];
 }
+
+const picture = (plan, v) => batteryBar({ unit: plan.unit, usable: plan.usable, total: plan.total, pieces: [{ name: "Way in", value: plan.outPerKm * v.routeKm }, { name: "Work at the far end", value: plan.work }, { name: "Way back", value: (plan.perKm - plan.outPerKm) * v.routeKm }] });
 
 function run(v) {
   const vehicle = VEHICLES[v.vehicle];
@@ -125,6 +129,7 @@ function run(v) {
   const spool = suited.find((r) => r.sku) ?? madeToOrder(underwater ? "U" : "A", orderKm);
   return {
     ...verdict(plan, v),
+    ...(plan.possible && { picture: picture(plan, v) }),
     kpis: numbers(plan, need, orderKm, v),
     steps: advice(plan, need, v),
     table: suited.length ? spoolTable(suited) : null,
@@ -147,7 +152,7 @@ const by = (...methods) => having((row) => methods.includes(row.method));
 
 export const BATTERY_RANGE = {
   id: "battery-range",
-  page: "/tools/system-configurator/",
+  page: "/tools/rov-battery-life-calculator/",
   mcp: "estimate_battery_range",
   title: "Will the battery last there and back?",
   lead: "Fiber carries no power. Choose your vehicle, and its own numbers are filled in.",

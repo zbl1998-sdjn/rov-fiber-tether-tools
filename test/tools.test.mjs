@@ -10,6 +10,7 @@ const LEAST = {
   "fiber-order": { place: "water", routeKm: 3 },
   "route-pull": { route: "water", lengthKm: 2, ownOdMm: 6, ownGPerM: 40, pullN: 100, cable: "copper-76", puller: "bluerov2" },
   "signal-match": {},
+  "patch-cord": { plugA: "FC/UPC", plugB: "LC/UPC" },
   "battery-range": { vehicle: "bluerov2", routeKm: 2, runHours: 3, batteryWh: 500, knownW: 300, knownMs: 1.5, massKg: 40, driveW: 100 },
   "link-fault": { power: "both", link: "off" },
   "reading-check": { fiber: "U", lengthKm: 10, loss1310: 3.9, loss1550: 2.4, sent1310: -5, got1310: -9, sent1550: -5, got1550: -7, own1310: 0.4, own1550: 0.3 },
