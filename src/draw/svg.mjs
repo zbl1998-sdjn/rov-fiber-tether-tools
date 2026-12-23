@@ -31,10 +31,13 @@ export const figure = (x, y, words, style = {}) => text(x, y, words, { size: 11,
 /** A soft edge, so that no line runs through the words. */
 export const soft = (behind = "#fff") => ({ stroke: behind, "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round" });
 /** Small heading of a zone. */
-export const caps = (x, y, words, style = {}) => text(x, y, String(words).toUpperCase(), { size: 10, weight: 600, fill: INK_3, "font-family": MONO, "letter-spacing": 0.8, ...style });
+export const caps = (x, y, words, style = {}) => text(x, y, words, { size: 12.5, weight: 650, fill: INK_2, ...style });
 
 export const svg = (width, height, label, inner, a = {}) =>
   el("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: `0 0 ${width} ${height}`, width, height, role: "group", "aria-label": label, "font-family": FONT, ...a }, inner);
+
+/** Several drawings for one place. Each stays a picture of its own, so the page can set them below or beside each other. */
+export const stack = (drawings) => drawings.join("");
 
 /** About how wide a line of text is. Only used to decide whether a label fits. */
 export const textWidth = (words, size) => String(words).length * size * 0.6;
@@ -77,7 +80,7 @@ export function dimension([x1, y1], [x2, y2], words, { stroke = INK_2, gap = tex
 /** Number of a part, as on an assembly drawing. The same number stands in the parts list. */
 export const balloon = (x, y, no) => circle(x, y, 9.5, { fill: "#fff", stroke: INK, "stroke-width": 1.3 }) + figure(x, y + 4, no, { weight: 700, anchor: "middle" });
 
-/** The same drawing without its buttons, for a picture file and for the chat window. */
+/** The same drawing without its buttons and handles, for a picture file and for the chat window. */
 export const still = (markup) => markup
-  .replace(/<g data-remove="[^"]*"[^>]*>.*?<\/g>/g, "")
-  .replace(/ (?:data-(?:edit|lift|drag|km)="[^"]*"|role="button"|tabindex="0")/g, "");
+  .replace(/<g data-(?:remove|bump)="[^"]*"[^>]*>.*?<\/g>/g, "")
+  .replace(/ (?:data-(?!step|part)[\w-]+="[^"]*"|role="(?:button|slider)"|tabindex="0"|aria-(?!label)[\w-]+="[^"]*"|class="hand[^"]*")/g, "");

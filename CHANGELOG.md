@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.4.0 (2026-12-24)
+
+- Calculators brought up to the version on the website. Battery range now shows a cautious, a usual and a best case; earlier versions were too optimistic for ROVs. Laid fiber, light budget and loss limits follow the sources named in the README.
+- MCP server (`mcp.mjs`) and Gemini CLI extension.
+- `cad/`: outer sizes of spools, canisters and transceivers as STEP files.
+
+## 1.2.0 (2026-12-23)
+
+- Patch cord tool, and a drawing with every result.

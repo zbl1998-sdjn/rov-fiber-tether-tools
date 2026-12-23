@@ -13,25 +13,26 @@ export const SERIES_A_TABLE = [
   { km: 60, sku: "OPYR-A60", model: "60 km Core", weightG: 4750, odMm: 162, lengthMm: 487, note: "0.25 mm G.657A2" },
 ];
 
-/** From 40 km the black spool is also built in this longer, thinner shell. The quote states which one it is. */
-const LONG_SHELL = { odMm: 147, lengthMm: 416 };
+// FO-SPEC-2025-028 includes the outlet on the 147 mm shell. The 156 mm
+// drawing omits it. Allow another ~60 mm for the tube and cap (photo estimate).
+const LONG_SHELL = { odMm: 156, lengthMm: 422, other: { odMm: 147, lengthMm: 416 } };
 
 /** Black ABS shell, −40 to +85 °C. Same figures as data/spools.json. */
 export const SERIES_R_TABLE = [
-  { km: 1, sku: "OPYR-R01", weightG: 250, odMm: 88, lengthMm: 120 },
-  { km: 2, sku: "OPYR-R02", weightG: 300, odMm: 88, lengthMm: 120 },
-  { km: 3, sku: "OPYR-R03", weightG: 540, odMm: 121, lengthMm: 246 },
+  { km: 1, sku: "OPYR-R01", weightG: 260, odMm: 88, lengthMm: 121 },
+  { km: 2, sku: "OPYR-R02", weightG: 300, odMm: 88, lengthMm: 121 },
+  { km: 3, sku: "OPYR-R03", weightG: 550, odMm: 121, lengthMm: 246 },
   { km: 5, sku: "OPYR-R05", weightG: 640, odMm: 121, lengthMm: 246 },
   { km: 10, sku: "OPYR-R10", weightG: 1100, odMm: 121, lengthMm: 246 },
   { km: 15, sku: "OPYR-R15", weightG: 1500, odMm: 121, lengthMm: 246 },
   { km: 20, sku: "OPYR-R20", weightG: 2060, odMm: 147, lengthMm: 276 },
   { km: 25, sku: "OPYR-R25", weightG: 2550, odMm: 147, lengthMm: 276 },
-  { km: 30, sku: "OPYR-R30", weightG: 2800, odMm: 147, lengthMm: 276 },
-  { km: 35, sku: "OPYR-R35", weightG: 3100, odMm: 147, lengthMm: 276 },
-  { km: 40, sku: "OPYR-R40", weightG: 3800, odMm: 156, lengthMm: 362, other: LONG_SHELL },
-  { km: 45, sku: "OPYR-R45", weightG: 4400, odMm: 156, lengthMm: 362, other: LONG_SHELL },
-  { km: 50, sku: "OPYR-R50", weightG: 5000, odMm: 156, lengthMm: 362, other: LONG_SHELL },
-  { km: 60, sku: "OPYR-R60", weightG: 5200, odMm: 156, lengthMm: 362, other: LONG_SHELL },
+  { km: 30, sku: "OPYR-R30", weightG: 2850, odMm: 147, lengthMm: 276 },
+  { km: 35, sku: "OPYR-R35", weightG: 3300, odMm: 147, lengthMm: 276 },
+  { km: 40, sku: "OPYR-R40", weightG: 3800, ...LONG_SHELL },
+  { km: 45, sku: "OPYR-R45", weightG: 4400, ...LONG_SHELL },
+  { km: 50, sku: "OPYR-R50", weightG: 5000, ...LONG_SHELL },
+  { km: 60, sku: "OPYR-R60", weightG: 5350, ...LONG_SHELL },
 ];
 
 /** Lightweight black shell with a cone top; bracket from 10 km. Same figures as data/spools.json. */
@@ -55,6 +56,18 @@ export const SERIES_U_ENVELOPES = [
   { km: 20, sku: "OPYR-U20-65", sizeMm: [300, 277, 248] },
 ];
 
+// Gray spool sheets, pp. 03–07 and carton table p. 09. Include tolerance
+// for fit, and use the heavier carton figure when the two tables disagree.
+export function fitWeightG(row) {
+  if (!row.sku.startsWith("OPYR-A") || row.sku.endsWith("-AR")) return row.weightG;
+  return Math.max(row.weightG + (row.km >= 50 ? 10 : 5), row.km === 40 ? 3100 : 0);
+}
+
+export function opticalLengthKm(row) {
+  if (!row.sku.startsWith("OPYR-A") || row.sku.endsWith("-AR")) return row.km;
+  return row.km + (row.km >= 50 ? 0.10 : 0.06);
+}
+
 const shellSize = (s) => `Φ${s.odMm} × ${s.lengthMm} mm`;
 export const dims = (row) => [row, row.other].filter(Boolean).map(shellSize).join(" or ");
 
@@ -67,15 +80,16 @@ export function findFittingSpools({ lengthKm = 0, maxOdMm = 0, maxLengthMm = 0, 
     if (row.km < Number(lengthKm)) problems.push(`holds ${row.km} km`);
     const goesIn = (s) => within(s.odMm, maxOdMm) && within(s.lengthMm, maxLengthMm);
     const shells = [row, row.other].filter(Boolean);
-    const shell = shells.find(goesIn) ?? row;
+    const shell = shells.find(goesIn) ?? row.other ?? row;
     if (!within(shell.odMm, maxOdMm)) problems.push(`${shell.odMm} mm diameter`);
     if (!within(shell.lengthMm, maxLengthMm)) problems.push(`${shell.lengthMm} mm long`);
-    if (!within(row.weightG, maxWeightG)) problems.push(`${row.weightG} g`);
+    const fitG = fitWeightG(row);
+    if (!within(fitG, maxWeightG)) problems.push(`${fitG.toLocaleString("en-US")} g${fitG > row.weightG ? " with tolerance" : ""}`);
     // Only one of two shells goes in: the buyer has to ask for that one.
     const onlyShell = !shells.every(goesIn) && goesIn(shell) ? shellSize(shell) : "";
-    return { ...row, odMm: shell.odMm, lengthMm: shell.lengthMm, problems, onlyShell };
+    return { ...row, fitG, odMm: shell.odMm, lengthMm: shell.lengthMm, other: shell === row ? row.other : undefined, problems, onlyShell };
   });
   const fits = checked.filter((r) => !r.problems.length).sort((a, b) => a.km - b.km || a.weightG - b.weightG);
-  const spaceOnly = checked.filter((r) => within(r.odMm, maxOdMm) && within(r.lengthMm, maxLengthMm) && within(r.weightG, maxWeightG));
+  const spaceOnly = checked.filter((r) => within(r.odMm, maxOdMm) && within(r.lengthMm, maxLengthMm) && within(r.fitG, maxWeightG));
   return { fits, longestInSpaceKm: spaceOnly.length ? Math.max(...spaceOnly.map((r) => r.km)) : 0, checked };
 }

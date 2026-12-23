@@ -1,19 +1,20 @@
 /** From a place and a length to catalog spools, with what sets each series apart. */
-import { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, SERIES_U_ENVELOPES, SERIES_U_LENGTHS, dims } from "../spool-catalog.mjs";
+import { SERIES_A_TABLE, SERIES_L_TABLE, SERIES_R_TABLE, SERIES_U_ENVELOPES, SERIES_U_LENGTHS, dims, fitWeightG, opticalLengthKm } from "../spool-catalog.mjs";
+import { asKm, up } from "./bands.mjs";
 import { factoryTime, kg } from "../spool-order.mjs";
 
 const ARAMID_DRY = SERIES_A_TABLE.filter((r) => r.sku === "OPYR-A03-AR");
 const GRAY = SERIES_A_TABLE.filter((r) => r.sku !== "OPYR-A03-AR");
 /** Our underwater cables by diameter. */
-export const U_CABLE = { "0.50": { gPerKm: 248, breaksN: 150 }, "0.65": { gPerKm: 430, breaksN: 200 } };
+export const U_CABLE = { "0.50": { gPerKm: 248, cableDensity: 1.25, drawingN: 150 }, "0.65": { gPerKm: 430, cableDensity: 1.3, drawingN: 200 } };
 
 const DRY = [
-  { series: "R", table: SERIES_R_TABLE, trait: "−40 to +85 °C, breaks at 60 N", made: true },
+  { series: "R", table: SERIES_R_TABLE, trait: "−40 to +85 °C", made: true },
   { series: "L", table: SERIES_L_TABLE, trait: "Light shell with a cone top, mount it upright", made: false },
   { series: "A", table: GRAY, trait: "−40 to +55 °C, gray shell or bare core", made: true },
 ];
 
-const dryRow = (series, trait, r, time) => ({ series, sku: r.sku, holdsKm: r.km, weight: kg(r.weightG, r.weightG), weightG: r.weightG, size: dims(r), trait, time });
+const dryRow = (series, trait, r, time) => ({ series, sku: r.sku, holdsKm: r.km, litKm: opticalLengthKm(r), fitG: fitWeightG(r), weight: kg(r.weightG, r.weightG), weightG: r.weightG, size: dims(r), trait, time });
 
 /** One row per dry series that holds the length. */
 export function drySpools(km, pieces = 1) {
@@ -42,10 +43,16 @@ export function canisters(km) {
     const holds = SERIES_U_LENGTHS[od].find((k) => k >= km);
     const sku = holds ? `OPYR-U${String(holds).padStart(2, "0")}-${od === "0.65" ? "65" : "50"}` : "";
     const envelope = SERIES_U_ENVELOPES.find((e) => e.sku === sku);
-    const grams = Math.round((holds ?? km) * cable.gPerKm);
-    return { series: "U", od, sku, holdsKm: holds ?? km, weight: `${kg(grams, 10)} cable`, weightG: grams, size: envelope ? `${envelope.sizeMm.join(" × ")} mm` : "In your quote", trait: `${od} mm cable, breaks above ${cable.breaksN} N${holds ? "" : ", made to order"}`, time: "In your quote" };
+    const grams = up((holds ?? km) * cable.gPerKm, 0);
+    return { series: "U", od, sku, holdsKm: holds ?? km, weight: `${kg(grams, 10)} cable`, weightG: grams, size: envelope ? `${envelope.sizeMm.join(" × ")} mm` : "In your quote", trait: `${od} mm cable, pull force above ${cable.drawingN} N${holds ? "" : ", made to order"}`, time: "In your quote" };
   });
 }
+
+/** What a quote asks for: the spool with its full length, and in words what the job needs. */
+export const asked = (row, needKm, ...more) => ({
+  sku: row?.sku, length: row?.sku ? row.holdsKm : needKm,
+  notes: [...more, row?.sku && row.holdsKm > needKm && `Fiber needed: ${asKm(needKm)}`].filter(Boolean).join(". "),
+});
 
 export const STANDARD_OPTICS_KM = 40;
 

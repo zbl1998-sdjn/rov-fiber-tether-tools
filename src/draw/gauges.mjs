@@ -11,6 +11,9 @@ const LINE = 19;
 
 const number = (n) => n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 2 : n < 100 ? 1 : 0 });
 
+/** Never more than there is, never less than is needed. */
+const rounded = (n, way) => number(way(n * (n < 10 ? 100 : n < 100 ? 10 : 1) + (way === Math.floor ? 1e-6 : -1e-6)) / (n < 10 ? 100 : n < 100 ? 10 : 1));
+
 /** One bar from pieces that follow each other. A piece without a tone is hatched. */
 function bar(pieces, scale, y, h) {
   let x = LEFT;
@@ -51,7 +54,7 @@ export function lengthBar({ pieces, holdsKm, spoolName }) {
 }
 
 /** What the route takes, above the battery it has to come from. usable: what is left after cold and reserve. */
-export function batteryBar({ pieces, usable, total, unit }) {
+export function batteryBar({ pieces, usable, total, unit, note = "" }) {
   const shown = pieces.map((p, i) => ({ ...p, tone: TONES[i] })).filter((p) => p.value > 0);
   const need = shown.reduce((sum, p) => sum + p.value, 0);
   const scale = (ROOM - 8) / Math.max(need, total);
@@ -59,15 +62,15 @@ export function batteryBar({ pieces, usable, total, unit }) {
   const limit = LEFT + usable * scale;
   const held = [{ name: "You may use", value: usable, tone: enough ? "#a7d8c0" : "#f3b6b6" }, { name: "Reserve and cold", value: total - usable }];
   const inner = [
-    caps(LEFT, 14, "Your route takes"),
+    caps(LEFT, 14, `Your route takes${note && `, ${note}`}`),
     bar(shown, scale, 22, 24),
-    figure(RIGHT, 14, `${number(need)} ${unit}`, { size: 13, weight: 700, fill: enough ? INK : BAD, anchor: "end" }),
+    figure(RIGHT, 14, `${rounded(need, Math.ceil)} ${unit}`, { size: 13, weight: 700, fill: enough ? INK : BAD, anchor: "end" }),
     caps(LEFT, 66, "Your battery"),
     bar(held, scale, 74, 30),
     rect(LEFT - 2, 72, total * scale + 3, 34, { rx: 4, fill: "none", stroke: INK, "stroke-width": 1.8 }),
     rect(LEFT + total * scale + 1, 82, 6, 14, { rx: 1.5, fill: INK }),
     path(`M${limit} 18V112`, { stroke: enough ? GOOD : BAD, "stroke-width": 2, "stroke-dasharray": "5 3" }),
-    figure(LEFT + 8, 94, `${number(usable)} ${unit}`, { size: 12.5, weight: 700 }),
+    figure(LEFT + 8, 94, `${rounded(usable, Math.floor)} ${unit}`, { size: 12.5, weight: 700 }),
     legend([...shown, held[1]].filter((p) => p.value > 0), 132, unit),
   ].join("");
   const rows = shown.length + (held[1].value > 0 ? 1 : 0);
@@ -92,12 +95,12 @@ export function readingGauge(rows) {
     return figure(LEFT, y + 3, `${r.nm} nm`, { size: 12, weight: 700 })
       + rect(LEFT, y + 22, ROOM, 16, { fill: "#f1f5f9", stroke: HAIR }) + rect(at(r.low), y + 22, at(r.high) - at(r.low), 16, { fill: "#bfe5d2" })
       + path(ticks.map((t) => `M${at(t)} ${y + 38}v5`).join(""), { stroke: INK_3 }) + ticks.map((t) => (at(t) < RIGHT - 8 ? figure(at(t), y + 54, number(t), { size: 10, fill: INK_3, anchor: t ? "middle" : "start" }) : "")).join("")
-      + path(`M${at(r.high)} ${y + 18}v24`, { stroke: INK, "stroke-width": 2 }) + path(`M${at(r.typical)} ${y + 22}v16`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" })
+      + path(`M${at(r.high)} ${y + 18}v24`, { stroke: INK, "stroke-width": 2 }) + (r.typical === null ? "" : path(`M${at(r.typical)} ${y + 22}v16`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" }))
       + rect(box, y - 11, wide, 20, { rx: 3, fill: colour }) + figure(box + wide / 2, y + 3.5, words, { size: 13, weight: 700, fill: "#fff", anchor: "middle" })
       + path(`M${x} ${y + 9}V${y + 40}`, { stroke: colour, "stroke-width": 2.5 }) + path(`M${x - 5} ${y + 15}l5 7l5 -7z`, { fill: colour, stroke: "none" });
   };
   const y = 22 + rows.length * 92 - 14;
-  const key = rect(LEFT, y - 9, 12, 10, { fill: "#bfe5d2" }) + text(LEFT + 18, y, "normal", { size: 12, fill: INK_2 }) + path(`M${LEFT + 84} ${y - 10}v12`, { stroke: INK, "stroke-width": 2 }) + text(LEFT + 92, y, "limit", { size: 12, fill: INK_2 }) + path(`M${LEFT + 144} ${y - 10}v12`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" }) + text(LEFT + 152, y, "usual", { size: 12, fill: INK_2 });
+  const key = rect(LEFT, y - 9, 12, 10, { fill: "#bfe5d2" }) + text(LEFT + 18, y, "normal", { size: 12, fill: INK_2 }) + path(`M${LEFT + 84} ${y - 10}v12`, { stroke: INK, "stroke-width": 2 }) + text(LEFT + 92, y, "limit", { size: 12, fill: INK_2 }) + (rows.every((r) => r.typical === null) ? "" : path(`M${LEFT + 144} ${y - 10}v12`, { stroke: GOOD, "stroke-width": 1.5, "stroke-dasharray": "3 2" }) + text(LEFT + 152, y, "usual", { size: 12, fill: INK_2 }));
   return svg(W, y + 10, rows.map((r) => `${r.nm} nm: ${number(r.loss)} dB, limit ${number(r.high)} dB`).join("; "), rows.map(one).join("") + key, { role: "img" });
 }
 

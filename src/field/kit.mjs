@@ -4,14 +4,22 @@
  */
 import { kmNote, toKm } from "../units.mjs";
 
+import { up, down } from "./bands.mjs";
 const G = 9.80665;
 /** Longest free text of a field, such as the model of a camera. */
 export const TEXT_LIMIT = 80;
-const NEWTONS_PER_LBF = 4.44822;
+const NEWTONS_PER_LBF = 4.4482216152605;
 
 export const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
 export const thousands = (v) => Number(v).toLocaleString("en-US");
-export const newtons = (n) => (n >= 9.95 ? `${thousands(Math.round(n))} N (${thousands(round(n / G, n < 98 ? 1 : 0))} kgf, ${thousands(Math.round(n / NEWTONS_PER_LBF))} lbf)` : `${round(n, 1)} N`);
+export function newtons(n, rounding = up) {
+  if (!Number.isFinite(n) || n > 1e9) return ">1 billion N";
+  if (n < 10) return `${rounding(n, 2)} N`;
+  return `${thousands(rounding(n, 0))} N (${thousands(rounding(n / G, n < 98 ? 1 : 0))} kgf, ${thousands(rounding(n / NEWTONS_PER_LBF, 0))} lbf)`;
+}
+/** A real minus sign. */
+export const signed = (v) => String(v).replace("-", "−");
+export const availableN = (n) => newtons(n, down);
 /** Rows of a trait table as select options. */
 export const optionsOf = (table) => Object.entries(table).map(([id, row]) => [id, row.name]);
 
@@ -37,7 +45,7 @@ const asNumber = (field, raw) => (field.type === "length" ? toKm(raw) : Number(r
 /** One value, made safe: an option from the list, or a number inside the limits. undefined when unusable. */
 export function readValue(field, raw) {
   if (field.type === "text") return String(raw ?? "").trim().slice(0, TEXT_LIMIT);
-  if (!isGiven(raw)) return undefined;
+  if (!isGiven(raw) || !["string", "number"].includes(typeof raw)) return undefined;
   if (field.options) return field.options.some(([v]) => v === String(raw)) ? String(raw) : undefined;
   const n = asNumber(field, raw);
   if (!Number.isFinite(n)) return undefined;
@@ -82,7 +90,8 @@ export function rejected(tool, input = {}) {
   return Object.keys(input).filter((id) => {
     const field = tool.fields.find((f) => f.id === id);
     if (!field) return true;
-    return isGiven(input[id]) && !isUsedAsGiven(field, input[id], readValue(field, input[id]));
+    const raw = input[id];
+    return isGiven(raw) && (!isUsedAsGiven(field, raw, readValue(field, raw)) || field.step === 1 && !Number.isInteger(Number(raw)));
   });
 }
 
@@ -98,12 +107,29 @@ export const assumedValues = (tool, input, values) => Object.fromEntries(shownFi
 
 /** What to say next to a field of a form: a converted length, or why another number was used. "" when all is well. */
 export function remark(field, raw, used) {
-  if (field.options || field.type === "text") return { text: "", bad: false };
+  if (field.options || field.type === "text" || (field.value === "" && !isGiven(raw))) return { text: "", bad: false };
+  if (used === "") return { text: "No number we can read. Not counted.", bad: true };
   if (readValue(field, raw) === undefined) return { text: `No number we can read. Calculated with ${thousands(used)}.`, bad: true };
   if (!isUsedAsGiven(field, raw, used)) return { text: `From ${thousands(field.min ?? 0)} to ${thousands(field.max)}. Calculated with ${thousands(used)}.`, bad: true };
   if (field.step === 1 && used !== Number(raw)) return { text: `Calculated with ${thousands(used)}.`, bad: true };
   return { text: field.type === "length" ? kmNote(raw) : "", bad: false };
 }
+
+/**
+ * The quote link with what the buyer has really chosen. Starting values nobody touched stay out.
+ * quote.use: [[field, words]] about the job. quote.only: { link parameter: field it comes from }.
+ */
+export function quoteLink({ href, use = [], only = {} }, isChosen) {
+  const [path, query = ""] = href.split("?");
+  const qs = new URLSearchParams(query);
+  for (const [key, field] of Object.entries(only)) if (!isChosen(field)) qs.delete(key);
+  const words = use.filter(([field]) => isChosen(field)).map(([, text]) => text);
+  if (words.length) qs.set("use", words.join(", "));
+  return `${path}?${qs}`;
+}
+
+/** In a form: chosen is what differs from the value the tool opens with. */
+export const chosenIn = (tool, input) => (id) => String(input[id]) !== String(tool.fields.find((f) => f.id === id).value);
 
 export const runTool = (tool, input) => {
   const values = readInput(tool, input);

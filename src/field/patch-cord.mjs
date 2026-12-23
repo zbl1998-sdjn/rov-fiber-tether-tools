@@ -4,36 +4,46 @@ import { pairProblem, plugParts } from "../draw/plugs.mjs";
 import { quoteHref } from "./kit.mjs";
 
 const PLUGS = ["FC/UPC", "FC/APC", "LC/UPC", "LC/APC", "SC/UPC", "SC/APC", "ST/UPC"].map((p) => [p, p]);
-const SOCKETS = [["any", "I do not know"], ["UPC", "Blue: UPC"], ["APC", "Green: APC"]];
+const SOCKETS = [["any", "I do not know"], ["UPC", "Blue: UPC"], ["APC", "Green: APC"], ...PLUGS];
 const JACKETS = ["0.9 mm white", "2.0 mm PVC", "2.0 mm LSZH", "3.0 mm PVC", "3.0 mm LSZH", "Armored 3.0 mm", "Waterproof outdoor"].map((j) => [j, j]);
-/** Factory limit per UPC plug, as on the transceiver page. */
+/** Example allocation per UPC pair. Actual insertion loss depends on both faces. */
 const DB_PER_PLUG = 0.3;
 
 const itemOf = (jacket) => (jacket.startsWith("0.9") ? "0.9 mm patch cord" : jacket.startsWith("Armored") ? "Armored patch cord" : jacket.startsWith("Waterproof") ? "Waterproof patch cord" : "Patch cord");
 
 function run(v) {
-  const wrong = (plug, socket) => (socket === "any" ? null : pairProblem(plug, `${plugParts(plug).type}/${socket}`));
+  const wrong = (plug, socket) => {
+    if (socket === "any") return null;
+    const type = plugParts(plug).type;
+    if (socket.includes("/") && plugParts(socket).type !== type) {
+      return { mates: false, text: `${plug} does not fit a ${socket} socket.` };
+    }
+    return pairProblem(plug, socket.includes("/") ? socket : `${type}/${socket}`);
+  };
   const problems = { a: wrong(v.plugA, v.socketA), b: wrong(v.plugB, v.socketB) };
   const ends = Object.entries(problems).filter(([, p]) => p).map(([end]) => end.toUpperCase());
   const polish = [plugParts(v.plugA).polish, plugParts(v.plugB).polish];
   const allUpc = polish.every((p) => p === "UPC");
-  const unknown = v.socketA === "any" || v.socketB === "any";
+  // A color names the polish, not the connector family.
+  const unknown = !v.socketA.includes("/") || !v.socketB.includes("/");
+  const none = v.socketA === "any" || v.socketB === "any";
   return {
-    tone: ends.length ? "warn" : "good",
-    headline: ends.length ? `Wrong plug at end ${ends.join(" and ")}` : `${v.plugA} to ${v.plugB}, ${v.lengthM} m`,
-    picture: cordDrawing({ ...v, problems }),
-    kpis: [["Loss of both plugs", allUpc ? `${(DB_PER_PLUG * 2).toFixed(1)} dB or less` : "In your quote"], ["Jacket", v.jacket, true]],
+    tone: ends.length || unknown ? "warn" : "good",
+    headline: ends.length ? `Wrong plug at end ${ends.join(" and ")}` : none ? `${v.plugA} to ${v.plugB}: now choose your sockets` : unknown ? "The colors match. Now choose the socket type" : `${v.plugA} to ${v.plugB}, ${v.lengthM} m`,
+    picture: cordDrawing({ ...v, socketA: v.socketA.split("/").at(-1), socketB: v.socketB.split("/").at(-1), problems }),
+    draw: { problems },
+    kpis: [["Two connections, typical", allUpc && !ends.length && !unknown ? `About ${(DB_PER_PLUG * 2).toFixed(1)} dB` : "In your quote"], ["Jacket", v.jacket, true]],
     steps: [
-      ...(ends.length ? [`${(problems.a ?? problems.b).text} Choose the ${ends.length > 1 ? "other colors" : `other color at end ${ends[0]}`}.`] : []),
-      ...(!ends.length && polish[0] !== polish[1] ? ["This cord joins blue UPC equipment to green APC equipment."] : []),
-      ...(unknown ? ["Look at the socket of your equipment: blue is UPC, green is APC."] : []),
+      ...(ends.length ? [`${(problems.a ?? problems.b).text} Match the connector type and polish at each end.`] : []),
+      ...(!ends.length && !unknown && polish[0] !== polish[1] ? ["This cord joins blue UPC equipment to green APC equipment."] : []),
+      ...(unknown ? ["Confirm the socket type and polish at each end. Check the markings as well as the color."] : []),
     ],
-    note: "Single-mode fiber. On a metal FC plug the color is on the boot: green for APC, blue or black for UPC. Made to your length. One cord is enough.",
+    note: "Single-mode fiber. A color indicates polish only. Confirm the socket type separately when choosing by color. Allow up to 0.75 dB per connection for planning.",
     quote: {
       label: "Get a quote for this cord",
       href: quoteHref({ series: "ACC", connector: v.plugA, "p.connectorB": v.plugB, "p.item": itemOf(v.jacket), "p.cordLength": v.lengthM, "p.jacket": v.jacket, ref: "tool:patch-cord" }),
     },
-    data: { plugA: v.plugA, plugB: v.plugB, mates: !ends.length },
+    data: { plugA: v.plugA, plugB: v.plugB, mates: ends.length ? false : unknown ? null : true },
   };
 }
 

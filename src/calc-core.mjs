@@ -2,6 +2,8 @@
  * Pure engineering calculation functions shared by browser calculators and Node unit tests.
  */
 
+import { down, kmDown, up } from "./field/bands.mjs";
+
 export const LINK_PRESETS = {
   typical: {
     label: "Typical Bench / Field (OTDR + Low-Loss Connectors)",
@@ -27,7 +29,7 @@ export const LINK_PRESETS = {
   },
 };
 
-/** Our made-to-order long-range pair. */
+/** Planning scenario only. Confirm both directions against the actual optics. */
 export const LONG_RANGE_DB = 24;
 
 /** True when the long-range pair closes a link that this budget does not. */
@@ -36,130 +38,78 @@ export const longRangeHelps = ({ budgetDb, loss1310, loss1550, marginTargetDb })
 /** Group index of G.657A2 at 1550 nm, from the fiber data sheet. */
 const GROUP_INDEX_1550 = 1.4688;
 
-const positive = (v) => (v !== undefined && v !== "" && Number(v) > 0 ? Number(v) : undefined);
+const given = (v) => (typeof v === "string" || typeof v === "number") && String(v).trim() !== "" && Number.isFinite(Number(v));
+const value = (v, fallback) => given(v) && Number(v) >= 0 ? Number(v) : fallback;
+const rate = (v, fallback) => given(v) && Number(v) > 0 ? Number(v) : fallback;
 
-export function calculateLinkBudget({
-  distanceKm,
-  connectors = 3,
-  splices = 2,
-  bulkheads = 0,
-  forj = 0,
-  budgetDb = 18,
-  txPowerDbm,
-  rxSensitivityDbm,
-  rxOverloadDbm,
-  profile,
-  preset,
-  forjLossDb,
-  bulkheadLossDb,
-  bendAllowanceDb,
-  connectorLossDb,
-  spliceLossDb,
-  rate1310: ownRate1310,
-  rate1550: ownRate1550,
-  extraLossDb = 0,
-  marginTargetDb = 3,
-}) {
-  const resolvedPreset = preset === "worst" || (!preset && profile === "spec") ? "worst" : "typical";
-  const p = LINK_PRESETS[resolvedPreset];
-
-  const dist = Math.max(0.1, Number(distanceKm) || 1);
-  const connCount = Math.max(0, Number(connectors) || 0);
-  const spliceCount = Math.max(0, Number(splices) || 0);
-  const bhCount = Math.max(0, Number(bulkheads) || 0);
-  const forjCount = Math.max(0, Number(forj) || 0);
-  const bhUnit = bulkheadLossDb !== undefined ? Math.max(0, Number(bulkheadLossDb) || 0) : p.bulkheadDb;
-  const forjUnit = forjLossDb !== undefined ? Math.max(0, Number(forjLossDb) || 0) : p.forjDb;
-  const bend1550 = bendAllowanceDb !== undefined ? Math.max(0, Number(bendAllowanceDb) || 0) : p.bend1550Db;
-  const bend1310 = Number((bend1550 * 0.5).toFixed(2));
-  const rate1310 = positive(ownRate1310) ?? (profile === "otdr" ? 0.336 : profile === "spec" ? 0.35 : p.rate1310);
-  const rate1550 = positive(ownRate1550) ?? (profile === "otdr" ? 0.19 : profile === "spec" ? 0.25 : p.rate1550);
-  const extraLoss = Math.max(0, Number(extraLossDb) || 0);
-
-  const hasTxRx = Number.isFinite(Number(txPowerDbm)) && txPowerDbm !== "" && txPowerDbm !== null &&
-    Number.isFinite(Number(rxSensitivityDbm)) && rxSensitivityDbm !== "" && rxSensitivityDbm !== null;
-  const effectiveBudget = hasTxRx ? Number((Number(txPowerDbm) - Number(rxSensitivityDbm)).toFixed(2)) : Number(budgetDb);
-
-  // Legacy explicit profile ("otdr" | "spec") without new physical terms omits bend/bulkhead/forj unless >0
-  const useBend = preset !== undefined || bhCount > 0 || forjCount > 0 || bendAllowanceDb !== undefined;
-  const b13 = useBend ? bend1310 : 0;
-  const b15 = useBend ? bend1550 : 0;
-  const cUnit = connectorLossDb !== undefined ? Math.max(0, Number(connectorLossDb) || 0) : profile === "spec" && !preset ? 0.3 : profile === "otdr" && !preset ? 0.3 : p.connDb;
-  const sUnit = spliceLossDb !== undefined ? Math.max(0, Number(spliceLossDb) || 0) : profile === "spec" && !preset ? 0.05 : profile === "otdr" && !preset ? 0.05 : p.spliceDb;
-
-  const fiber1310 = Number((dist * rate1310).toFixed(2));
-  const fiber1550 = Number((dist * rate1550).toFixed(2));
-  const connLoss = Number((connCount * cUnit).toFixed(2));
-  const spliceLoss = Number((spliceCount * sUnit).toFixed(2));
-  const bhLoss = Number((bhCount * bhUnit).toFixed(2));
-  const forjLoss = Number((forjCount * forjUnit).toFixed(2));
-
-  const loss1310 = Number((fiber1310 + connLoss + spliceLoss + bhLoss + forjLoss + extraLoss + b13).toFixed(2));
-  const loss1550 = Number((fiber1550 + connLoss + spliceLoss + bhLoss + forjLoss + extraLoss + b15).toFixed(2));
-  const margin1310 = Number((effectiveBudget - loss1310).toFixed(2));
-  const margin1550 = Number((effectiveBudget - loss1550).toFixed(2));
-  const target = Math.max(0, Number(marginTargetDb) || 0);
-
-  let overloadWarning = false;
-  let overloadMessage = "";
-  const hasOverload = Number.isFinite(Number(rxOverloadDbm)) && rxOverloadDbm !== "" && rxOverloadDbm !== null &&
-    Number.isFinite(Number(txPowerDbm)) && txPowerDbm !== "" && txPowerDbm !== null;
-  if (hasOverload) {
-    const minLoss = Math.min(loss1310, loss1550);
-    const estRxMax = Number((Number(txPowerDbm) - minLoss).toFixed(2));
-    if (estRxMax > Number(rxOverloadDbm)) {
-      overloadWarning = true;
-      overloadMessage = `Too much light for the receiver (about ${estRxMax} dBm, limit ${Number(rxOverloadDbm)} dBm). Add an attenuator or use short-range optics.`;
-    }
-  }
-
-  let status = "PASS";
-  if (margin1550 < 0 || margin1310 < 0) status = "EXCEEDS_STANDARD_BUDGET";
-  else if (margin1310 < target || margin1550 < target) status = "LOW_MARGIN";
-
-  // Longest fiber that still keeps the safety margin, with every other part unchanged
-  const reach = (loss, fiber, rate) => Math.max(0, Math.floor(((effectiveBudget - target - (loss - fiber)) / rate) * 10) / 10);
-  const maxReach1310Km = reach(loss1310, fiber1310, rate1310);
-  const maxReach1550Km = reach(loss1550, fiber1550, rate1550);
-
+function assumptions(i, preset, legacy) {
+  const p = LINK_PRESETS[preset];
+  const hasBend = !legacy || i.bulkheads > 0 || i.forj > 0 || given(i.bendAllowanceDb);
+  const bend = hasBend ? value(i.bendAllowanceDb, p.bend1550Db) : 0;
   return {
-    distanceKm: dist,
-    maxReach1310Km,
-    maxReach1550Km,
-    maxReachKm: Math.min(maxReach1310Km, maxReach1550Km),
-    delayUs: Number(((dist * GROUP_INDEX_1550) / 0.299792458).toFixed(1)),
-    preset: resolvedPreset,
-    budgetDb: effectiveBudget,
-    marginTargetDb: target,
-    loss1310,
-    loss1550,
-    margin1310,
-    margin1550,
-    status,
-    overloadWarning,
-    overloadMessage,
-    assumptions: {
-      rate1310,
-      rate1550,
-      connectorDb: cUnit,
-      spliceDb: sUnit,
-      bulkheadDb: bhUnit,
-      forjDb: forjUnit,
-      bend1310Db: b13,
-      bend1550Db: b15,
-      source: resolvedPreset === "worst" ? "calculated-conservative-limits" : "calculated-from-otdr-typical-attenuation",
-    },
-    breakdown: {
-      fiber1310,
-      fiber1550,
-      connectors: connLoss,
-      splices: spliceLoss,
-      bulkheads: bhLoss,
-      forj: forjLoss,
-      extra: extraLoss,
-      bend1310: b13,
-      bend1550: b15,
-    },
+    rate1310: rate(i.rate1310, p.rate1310),
+    rate1550: rate(i.rate1550, p.rate1550),
+    connectorDb: value(i.connectorLossDb, legacy ? 0.3 : p.connDb),
+    spliceDb: value(i.spliceLossDb, legacy ? 0.05 : p.spliceDb),
+    bulkheadDb: value(i.bulkheadLossDb, p.bulkheadDb),
+    forjDb: value(i.forjLossDb, p.forjDb),
+    bend1310Db: bend / 2,
+    bend1550Db: bend,
+    source: preset === "worst" ? "calculated-conservative-limits" : "calculated-from-otdr-typical-attenuation",
+  };
+}
+
+// Design allowances are not guaranteed minimum losses. Unless a lower bound has
+// been measured, a passive path can deliver up to the full launch power.
+function overload(i) {
+  const tx = given(i.txMaxDbm) ? i.txMaxDbm : i.txPowerDbm;
+  const loss = value(i.minLossDb, 0);
+  const peak = Number((Number(tx) - loss).toFixed(12));
+  const overloadWarning = given(tx) && given(i.rxOverloadDbm) && peak > Number(i.rxOverloadDbm);
+  const overloadMessage = overloadWarning
+    ? `Too much light is possible. With ${loss} dB minimum loss the receiver could see ${up(peak, 3)} dBm (limit ${Number(i.rxOverloadDbm)} dBm). Check maximum launch power and measure loss before adding an attenuator.`
+    : "";
+  return { overloadWarning, overloadMessage };
+}
+
+export function calculateLinkBudget(i = {}) {
+  const legacy = !i.preset && ["spec", "otdr"].includes(i.profile);
+  const preset = i.preset === "typical" || (legacy && i.profile === "otdr") ? "typical" : "worst";
+  const p = assumptions(i, preset, legacy);
+  const distanceKm = value(i.distanceKm, 1);
+  const marginTargetDb = value(i.marginTargetDb, 3);
+  const budgetDb = given(i.txPowerDbm) && given(i.rxSensitivityDbm)
+    ? Number(i.txPowerDbm) - Number(i.rxSensitivityDbm) : value(i.budgetDb, 18);
+  const parts = {
+    connectors: Math.ceil(value(i.connectors, legacy ? 3 : 2)) * p.connectorDb,
+    splices: Math.ceil(value(i.splices, 2)) * p.spliceDb,
+    bulkheads: Math.ceil(value(i.bulkheads, legacy ? 0 : 1)) * p.bulkheadDb,
+    forj: Math.ceil(value(i.forj, 0)) * p.forjDb,
+    extra: value(i.extraLossDb, 0),
+  };
+  const common = Object.values(parts).reduce((a, b) => a + b, 0);
+  // Decide on the full path before rounding any individual loss. Remove only
+  // floating-point noise at equality, including a reserve of exactly zero.
+  const channel = (slope, bend) => {
+    const fixed = common + bend;
+    const fiber = distanceKm * slope;
+    const loss = fixed + fiber;
+    const margin = Number((budgetDb - loss).toFixed(12));
+    const tolerance = 16 * Number.EPSILON * Math.max(1, Math.abs(budgetDb), loss);
+    const reach = kmDown(Math.max(0, Number((budgetDb - marginTargetDb - fixed).toFixed(12)) / slope));
+    return { fiber, loss: up(loss, 2), margin: down(Math.abs(margin) <= tolerance ? 0 : margin, 2),
+      reach, exceeds: margin < -tolerance, low: margin < marginTargetDb - tolerance };
+  };
+  const a = channel(p.rate1310, p.bend1310Db);
+  const b = channel(p.rate1550, p.bend1550Db);
+  return {
+    distanceKm, maxReach1310Km: a.reach, maxReach1550Km: b.reach, maxReachKm: Math.min(a.reach, b.reach),
+    delayUs: Number(((distanceKm * GROUP_INDEX_1550) / 0.299792458).toFixed(1)),
+    preset, budgetDb, marginTargetDb,
+    loss1310: a.loss, loss1550: b.loss, margin1310: a.margin, margin1550: b.margin,
+    status: a.exceeds || b.exceeds ? "EXCEEDS_STANDARD_BUDGET" : a.low || b.low ? "LOW_MARGIN" : "PASS",
+    ...overload(i), assumptions: p,
+    breakdown: { fiber1310: a.fiber, fiber1550: b.fiber, ...parts, bend1310: p.bend1310Db, bend1550: p.bend1550Db },
   };
 }
 
@@ -179,12 +129,13 @@ export function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterD
   const cable = variant === "custom" ? ownCable(customOdMm, customGPerKm) : SERIES_U_CABLES[String(variant)] ?? SERIES_U_CABLES["0.50"];
   const { odMm, gPerKm, cableDensity, tensile, tensileN } = cable;
 
-  const dist = Math.max(0.1, Number(lengthKm) || 1);
-  const wDens = Number(waterDensity) || 1.025;
+  const dist = value(lengthKm, 5);
+  const wDens = rate(waterDensity, 1.025);
   const air = (gPerKm * dist) / 1000;
-  const airKg = Number(air.toFixed(3));
-  const wetKg = Number((air * (1 - wDens / cableDensity)).toFixed(3));
-  const refCopper = Math.max(odMm, Number(copperOdMm) || 7.6);
+  const airKg = Number(air.toPrecision(15));
+  const wet = air * (1 - wDens / cableDensity);
+  const wetKg = Math.abs(wet) <= 1e-14 * air ? 0 : Number(wet.toPrecision(15));
+  const refCopper = rate(copperOdMm, 7.6);
   const widthReductionPct = Number((((refCopper - odMm) / refCopper) * 100).toFixed(1));
 
   return {
@@ -196,6 +147,6 @@ export function calculateSubseaBuoyancy({ variant = "0.50", lengthKm = 5, waterD
     airKg,
     wetKg,
     widthReductionPct,
-    buoyancyState: variant === "custom" ? (wetKg > 0 ? "Your cable sinks in this water" : "Your cable floats in this water") : wetKg > 0 ? "The cable sinks slowly" : "The cable floats",
+    buoyancyState: wetKg === 0 ? "Neutral buoyancy" : wet > 0 ? "The cable sinks" : "The cable floats",
   };
 }

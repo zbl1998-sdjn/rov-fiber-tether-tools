@@ -60,12 +60,6 @@ function faces(x, plugPolish, socketPolish) {
     + text(x + w / 2, top + h - 8, known ? words : a ? "8° face: needs an 8° socket" : "Flat face: needs a flat socket", { size: 11.5, weight: 600, fill: apart ? BAD : INK_2, anchor: "middle" });
 }
 
-/** One plug, large, for a guide. */
-export const plugPicture = (kind) => svg(150, 78, `${kind} plug`, el("g", { transform: `translate(8 ${39 - Y * 2}) scale(2)` }, plug(kind, 2, false)) + path("M124 39H150", { stroke: CABLE_EDGE, "stroke-width": 13 }) + path("M124 39H150", { stroke: CABLE, "stroke-width": 10 }), { role: "img" });
-
-/** How two polished ends meet. */
-export const facePicture = (a, b) => svg(VIEW.w + 4, VIEW.h + 4, `${a} on ${b}`, el("g", { transform: `translate(2 ${2 - VIEW.top})` }, faces(0, a, b)), { role: "img" });
-
 const caption = (end, kind, polish, x, anchor) => text(x, Y + 44, `End ${end}: ${kind}`, { size: 14, weight: 700, anchor })
   + text(x, Y + 60, polish === "any" ? "socket not known" : `into ${polish === "APC" ? "an" : "a"} ${polish} socket`, { size: 12, fill: INK_2, anchor });
 

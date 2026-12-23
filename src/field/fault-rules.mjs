@@ -15,26 +15,26 @@ export const CAUSES = [
     id: "no-power", points: 110, when: { power: ["none", "one"] },
     cause: "A unit has no power",
     test: "Measure the voltage at the plug of the dark unit while everything runs. It must be {volts}.",
-    fix: ["Check polarity, fuse and plug.", "Swap the supplies of both sides. If the fault moves with the supply, replace the supply."],
+    fix: ["Check polarity, fuse and plug.", "Test with a compatible supply. Check voltage, polarity and current rating first."],
   },
   {
     id: "too-much-light", points: 90, when: { link: NO_LINK, when: ["shortcord"], cord: SPOOL_POSSIBLE }, more: { points: 10, when: { cord: ["works"] } },
     cause: "Too much light on a short cord",
     test: "Put an optical attenuator in front of the receiver, or test through the real spool.",
-    fix: ["Keep a 10 dB attenuator with your test cord."],
+    fix: ["Size the attenuator from maximum launch power, minimum path loss and receiver limits."],
   },
   {
     id: "fiber-path", points: 95, when: { link: NO_LINK, cord: ["works"] },
     cause: "The spool, a plug or the bulkhead",
     test: "Clean both plugs, then measure the loss through the spool at 1310 and 1550 nm.",
-    fix: ["Put the parts back one by one until the fault returns.", "Much more loss at 1550 nm means a tight bend. No light at all means a break."],
+    fix: ["Put the parts back one by one until the fault returns.", "Higher excess loss at 1550 nm can indicate a bend. Check the source and plugs before assuming a break."],
     part: "spool",
   },
   {
     id: "wrong-pair", points: 92, when: { link: ["off"], cord: ["fails"], when: ALWAYS_THERE },
     cause: "Two identical units, or one is defective",
-    test: "Read the labels: one side must be Tx1310/Rx1550, the other Tx1550/Rx1310.",
-    fix: ["Did the test cord have an attenuator? Without one, too much light also gives no link.", "Swap one unit for your spare."],
+    test: "Check that each transmitter matches the opposite receiver in wavelength and speed.",
+    fix: ["Did the test cord have an attenuator? Check receiver overload against the maximum launch power.", "Swap one unit for your spare."],
     part: "pair",
   },
   {
@@ -47,14 +47,14 @@ export const CAUSES = [
     id: "weak-unit", points: 84, when: { link: NO_LINK, cord: ["fails"] },
     cause: "One unit or its supply is faulty",
     test: "Swap the vehicle unit for your spare, then the surface unit. The fault goes away with the bad one.",
-    fix: ["Did the test cord have an attenuator? Without one, too much light also breaks the link.", "Measure the voltage at both units while the link is down. It must be {volts}."],
+    fix: ["Did the test cord have an attenuator? Check the receiver overload limit.", "Measure the voltage at both units while the link is down. It must be {volts}."],
     part: "pair",
   },
   {
     id: "multimode", points: 60, when: { link: ["off"], ours: ["no"], when: ALWAYS_THERE },
     cause: "Modules that do not match the fiber",
-    test: "Both must be single-mode, for the same wavelengths and speed. Multimode modules do not work on this fiber.",
-    fix: ["Take BiDi modules in a matched pair (1310/1550 nm) for one strand of single-mode fiber."],
+    test: "Check single-mode compatibility, opposite transmit and receive wavelengths, and matching speeds.",
+    fix: ["Use matched single-mode BiDi modules for a one-strand link."],
     part: "pair",
   },
   {
@@ -66,14 +66,14 @@ export const CAUSES = [
   {
     id: "same-units", points: 62, when: { link: ["off"], cord: ["untried"], when: ALWAYS_THERE },
     cause: "Two identical units at both ends",
-    test: "Read the labels: one side must be Tx1310/Rx1550, the other Tx1550/Rx1310.",
+    test: "Check that each transmitter matches the opposite receiver in wavelength and speed.",
     fix: ["Swap one unit for its counterpart."],
     part: "pair",
   },
   {
     id: "broken-fiber", points: 58, when: { link: ["off"], cord: ["untried"], when: ["always", "moving", "water"] },
     cause: "A broken fiber",
-    test: "Measure the loss through the spool. More than 15 dB above the limit, or no light at all, means a break.",
+    test: "Measure the loss through the spool. High loss or no light can indicate a break. Verify the source and both connectors first.",
     fix: ["An OTDR shows the distance to the break.", "Change to the spare spool, and look for the edge that cut it."],
     part: "spool",
   },
@@ -107,14 +107,14 @@ export const CAUSES = [
     id: "moving-fiber", points: 85, when: { link: NO_LINK, when: ["moving"], cord: SPOOL_POSSIBLE }, more: { points: 13, when: { cord: ["works"] } },
     cause: "The fiber is bent or pulled at the plug or the outlet",
     test: "Move the fiber by hand near the plug, the gland and the outlet while you watch {link}.",
-    fix: ["Hold the fiber behind the plug, so that no pull reaches it.", "Keep bends wider than 15 mm radius.", "Round off every edge that the fiber touches."],
+    fix: ["Hold the fiber behind the plug, so that no pull reaches it.", "Use the minimum bend radius for the finished cable or a wider bend.", "Round off every edge that the fiber touches."],
     part: "spool",
   },
   {
     id: "moving-picture", points: 86, when: { link: ["on"], when: ["moving", "water"], problem: ["picture", "quality"] },
     cause: "Light is lost at a bend, or a video wire moves",
     test: "Move the fiber by hand near the plug and the outlet, then the video wires. See which one breaks the picture.",
-    fix: ["Keep bends wider than 15 mm radius, and hold the fiber behind the plug.", "Fix the video wires, so that they cannot move."],
+    fix: ["Follow the cable bend limit and hold the fiber behind the plug.", "Fix the video wires, so that they cannot move."],
     part: "spool",
   },
   {
@@ -131,8 +131,8 @@ export const CAUSES = [
   },
   {
     id: "above-the-link", points: 65, when: { link: ["on"], problem: ["all", "data"] },
-    cause: "The fiber works. The fault is in the network or the program",
-    test: "Send a ping to the vehicle while the program shows no connection. Answers mean that the program is the problem.",
+    cause: "Check the network and program first",
+    test: "Send a ping to the vehicle while the program shows no connection. A reply confirms network reachability. Check the application and port settings next.",
     fix: ["Give both sides addresses in the same network, each one only once.", "Restart the program first, then the computer on the vehicle."],
   },
   {
@@ -144,14 +144,14 @@ export const CAUSES = [
   {
     id: "weak-light", points: 60, when: { link: ["on"], problem: ["quality"] },
     cause: "Little light left, or a camera with a high bit rate",
-    test: "Measure the loss of the line. At least 3 dB must be left.",
+    test: "Measure the loss of the line. Compare both directions with the planned margin.",
     fix: ["Clean the plugs.", "Lower the bit rate of the camera for a test."],
   },
   {
     id: "serial-wiring", points: 85, when: { link: ["on"], problem: ["control"] },
     cause: "Wiring or format of the control signal",
     test: "Connect the remote control straight to the vehicle, without the fiber.",
-    fix: ["Our surface units have a switch for SBUS or CRSF. It must match your receiver.", "Swap TX and RX, and connect both grounds.", "RS485 needs a board with an RS485 port."],
+    fix: ["Our surface units have a switch for SBUS or CRSF. It must match your receiver.", "Check the wiring diagram and signal levels before connecting serial lines.", "RS485 needs a board with an RS485 port."],
   },
 ];
 

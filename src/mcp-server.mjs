@@ -6,7 +6,7 @@ import { FIELD_TOOLS, calculate } from "../index.mjs";
 import { TEXT_LIMIT } from "./field/kit.mjs";
 
 export const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-const INFO = { name: "rov-fiber-tether-tools", title: "Fiber tether calculators", version: "1.3.0" };
+const INFO = { name: "rov-fiber-tether-tools", title: "Fiber tether calculators", version: "1.4.0" };
 const ERROR = { parse: -32700, request: -32600, method: -32601, params: -32602 };
 
 function property(field) {

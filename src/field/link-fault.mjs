@@ -27,28 +27,32 @@ function run(v) {
   const causes = likelyCauses(v);
   const [first, ...others] = causes;
   const part = PARTS[first.part ?? "none"];
+  const pair = first.part !== "pair" || v.unit === "standard" ? {} : {
+    mini: { topside: "OPYR-T-MINIB", vehicle: "OPYR-T-MINIA" },
+    long: { topside: "OPYR-T-HD80", vehicle: "" },
+  }[v.unit] ?? { topside: "", vehicle: "" };
   const spool = first.part === "spool" && v.when === "water" ? { series: "U", items: "aramid-tether-spool" } : {};
   const seen = `${unit.name}: power ${v.power}, link ${v.link}, problem ${v.problem}, when ${v.when}, test cord ${v.cord}`;
   return {
-    tone: first === NOTHING_FOUND ? "good" : "warn",
+    tone: "warn",
     headline: first.cause,
     kpis: [],
     lead: `Test: ${named(first.test, unit)}`,
     steps: [...first.fix.map((t) => named(t, unit)), unit.tip],
     table: others.length ? { head: ["If that is not it", "Test"], rows: others.slice(0, SHOWN - 1).map((c) => [c.cause, named(c.test, unit)]) } : null,
     note: "Never look into a plug or a fiber end while a unit has power. The light is invisible.",
-    quote: { label: part.label, href: quoteHref({ ...part.query, ...spool, notes: `${seen}. Likely cause: ${first.cause}.`, ref: "tool:link-fault" }) },
+    quote: { label: part.label, href: quoteHref({ ...part.query, ...pair, ...spool, notes: `${seen}. Likely cause: ${first.cause}.`, ref: "tool:link-fault" }) },
     data: { causes: causes.slice(0, SHOWN).map((c) => ({ cause: c.cause, test: named(c.test, unit), fix: c.fix.map((t) => named(t, unit)) })) },
   };
 }
 
 export const LINK_FAULT = {
   id: "link-fault",
-  page: "/guides/",
+  page: "/tools/fiber-link-troubleshooting/",
   mcp: "find_link_fault",
   title: "No picture or no link? Find the fault",
-  lead: "Answer what you see on the units. You get the likely cause and one test that proves it.",
-  ai: "Use this when a fiber link, media converter or tethered robot has no link, no picture, no control, or drops out while moving, under water or under load. Returns the most likely cause first, a test that proves it, and the fix. Works for our transceivers and for other brands. Ask for the lights on both units before you call it.",
+  lead: "Answer what you see on the units. You get the likely cause and one check to start with.",
+  ai: "Use this when a fiber link, media converter or tethered robot has no link, no picture, no control, or drops out while moving, under water or under load. Returns the most likely cause first, a suggested check, and the fix. Works for our transceivers and for other brands. Ask for the lights on both units before you call it.",
   presets: {},
   fields: [
     { id: "unit", label: "Your units", options: optionsOf(UNITS), value: "standard" },

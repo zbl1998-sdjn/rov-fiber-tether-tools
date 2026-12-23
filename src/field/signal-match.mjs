@@ -3,7 +3,8 @@ import { calculateLinkBudget } from "../calc-core.mjs";
 import { CAMERAS, PAIRS, SENSORS, SUPPLY_VOLTS } from "./traits.mjs";
 import { loadBar } from "../draw/gauges.mjs";
 import { signalDiagram } from "../draw/pull-chart.mjs";
-import { isGiven, optionsOf, quoteHref, round } from "./kit.mjs";
+import { isGiven, optionsOf, quoteHref, signed } from "./kit.mjs";
+import { asKm, down, up } from "./bands.mjs";
 
 const LINE_MBPS = 100;
 /** Planning limit for a 100 Mbit/s line that also carries control data. */
@@ -23,7 +24,7 @@ const channelsOf = (v) => linesOf(v).filter((kind) => kind !== "can");
 function demand(v) {
   const converted = Object.hasOwn(TO_NETWORK, v.video);
   return {
-    mbps: round(v.ipCams * v.camMbps + v.dataMbps + (converted ? ENCODED_MBPS : 0), 1),
+    mbps: up(v.ipCams * v.camMbps + v.dataMbps + (converted ? ENCODED_MBPS : 0), 1),
     network: v.ipCams > 0 || v.dataMbps > 0 || converted || linesOf(v).includes("can"),
   };
 }
@@ -53,8 +54,9 @@ export function judgePair(pair, v) {
   if (v.analogCams > pair.analog) out.no.push(`${pair.analog} analog camera at most`);
   judgeSerial(pair, channelsOf(v), out);
   if (v.distanceKm > pair.rangeKm) out.no.push(`rated for ${pair.rangeKm} km`);
-  if (v.maxBoardG > 0 && pair.boardG && pair.boardG > v.maxBoardG) out.no.push(`board weighs ${pair.boardG} g`);
+  if (v.maxBoardG > 0 && pair.boardG && pair.boardG + 2 > v.maxBoardG) out.no.push(`allow ${pair.boardG + 2} g including tolerance`);
   if (v.maxBoardG > 0 && !pair.boardG) out.ask.push("board weight");
+  if (lightLeft(pair, v.distanceKm) < 3) out.ask.push("less than 3 dB reserve");
   if (pair.custom) out.ask.push("made to order");
   return out;
 }
@@ -64,12 +66,17 @@ const portCost = (pair, network) => (network ? (pair.ethernet === "no" ? 50 : 0)
 /** Fewest problems first, then fewest open points. */
 const score = ({ no, ask, pair }, network) => no.length * 100 + ask.length + portCost(pair, network);
 
-/** Light left with the highest loss that our fiber may have: two connectors, two splices. */
-const lightLeft = (pair, distanceKm) => calculateLinkBudget({ distanceKm, connectors: 2, splices: 2, bulkheads: 0, budgetDb: pair.budgetDb, preset: "worst" }).margin1310;
+/** Light left with the highest loss that our fiber may have: two connectors, two splices and a hull bulkhead, as in the configurator. */
+function lightLeft(pair, distanceKm) {
+  const result = calculateLinkBudget({ distanceKm, budgetDb: pair.budgetDb, preset: "worst" });
+  return Math.min(result.margin1310, result.margin1550);
+}
 
 function extras(v, mbps) {
   const out = [];
-  if (mbps > USABLE_MBPS) out.push(`${mbps} Mbit/s is too much for one 100 Mbit/s line. Lower the bit rate of the cameras, or use your own gigabit BiDi converters (single-mode, 1310/1550 nm) with our fiber.`);
+  if (v.ipCams && !v.camMbps) out.push("Enter a positive bit rate for each camera.");
+  if (!listed(v).length) out.push("Choose the signals to check.");
+  if (mbps > USABLE_MBPS) out.push(`${mbps} Mbit/s exceeds the 70 Mbit/s planning limit. Lower the bit rate of the cameras, or use your own gigabit BiDi converters (single-mode, 1310/1550 nm) with our fiber.`);
   if (TO_NETWORK[v.video]) out.push(`${VIDEO[v.video]} is not standard. Turn it into network video with ${TO_NETWORK[v.video]} on the vehicle; ${ENCODED_MBPS} Mbit/s are counted for it.${v.video === "usb" ? "" : ` Or use your own ${VIDEO[v.video]} converter with our fiber.`}`);
   if (v.video === "ahd") out.push("AHD is not the same as analog CVBS. Tell us the camera model, and we confirm the input first.");
   if (linesOf(v).includes("can")) out.push("CAN is not standard. Put a CAN-to-Ethernet gateway at both ends, or ask us for a board made to order.");
@@ -100,29 +107,31 @@ function run(v) {
   const [best] = judged;
   const more = extras(v, mbps);
   const light = lightLeft(best.pair, v.distanceKm);
+  const tooFar = v.distanceKm > PAIRS.long.rangeKm;
   const signals = listed(v).join(", ") || "no signals yet";
   return {
-    ...verdict(best, more.length > 0),
+    ...verdict(best, more.length > 0 || light < 3),
     picture: signalDiagram({
-      inputs: listed(v), vehicle: best.pair.vehicle || best.pair.topside, topside: best.pair.topside, distanceKm: v.distanceKm, state: best.no.length ? "bad" : "good",
+      inputs: listed(v), vehicle: best.pair.vehicle || best.pair.topside, topside: best.pair.topside, distanceKm: v.distanceKm, state: best.no.length || light < 3 || best.ask.length || more.length ? "bad" : "good",
       ...(mbps > 0 && { below: (y) => loadBar(mbps, { line: LINE_MBPS, usable: USABLE_MBPS }, y), belowH: 34 }),
     }),
+    draw: { pair: best.pair, fits: !best.no.length, load: { mbps, line: LINE_MBPS, usable: USABLE_MBPS } },
     kpis: [
       ["Vehicle side", best.pair.vehicle || best.pair.topside, true],
       ["Surface side", best.pair.topside, true],
       ["Board", best.pair.boardG ? `${best.pair.boardG} g, ${best.pair.board}` : best.pair.board],
       ["Network load", mbps ? `${mbps} of ${LINE_MBPS} Mbit/s` : "none", mbps > 0],
-      ["Light left, cautious", `${round(light, 1)} dB`],
-      ["Range of the pair", `${best.pair.rangeKm} km`],
+      ["Light left, cautious", `${signed(down(light))} dB`],
+      ["Range of the pair", `${best.pair.rangeKm} km nominal`],
     ],
-    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? ["Send us the list. We work out a board with your ports."] : []), ...(v.device ? [`Not sure about ${v.device}? We compare its data sheet with our ports and answer in writing.`] : [])],
+    steps: [...more, ...(light < 3 && !best.no.length ? ["Little light is left at this distance. Tell us how many plugs are in the line, and we check it."] : []), ...(best.no.length ? [tooFar ? `Our longest pair is made for ${PAIRS.long.rangeKm} km. Ask us about a longer link, or put a repeater in between.` : "Send us the list. We work out a board with your ports."] : []), ...(v.device ? [`Not sure about ${v.device}? We compare its data sheet with our ports and answer in writing.`] : [])],
     table: { head: ["Pair", "Your signals", "What sets it apart"], rows: judged.map((j) => [j.pair.name, answer(j), j.pair.trait]) },
-    note: `Checked: ${signals}, ${v.distanceKm} km. Plan with up to ${USABLE_MBPS} Mbit/s, so that control data always gets through.`,
+    note: `${signals}, ${asKm(v.distanceKm)}. Assumes ${best.pair.budgetDb} dB and one bulkhead. Plan with up to ${USABLE_MBPS} Mbit/s, to leave room for control traffic.`,
     quote: {
       label: "Get a quote for this pair",
       href: quoteHref({ series: "T", topside: best.pair.topside, vehicle: best.pair.vehicle, length: v.distanceKm, items: "fiber-transceiver", "p.signals": v.device ? `${signals}. Device: ${v.device}` : signals, ref: "tool:signal-match" }),
     },
-    data: { pair: best.pair.name, topside: best.pair.topside, vehicle: best.pair.vehicle, networkMbps: mbps, marginDb: round(light, 1), fits: !best.no.length && !more.length, confirm: best.ask, problems: best.no },
+    data: { pair: best.pair.name, topside: best.pair.topside, vehicle: best.pair.vehicle, networkMbps: mbps, marginDb: light, fits: !best.no.length && !best.ask.length && !more.length && light >= 3, confirm: best.ask, problems: best.no },
   };
 }
 
@@ -138,7 +147,7 @@ function onlyNamed(input) {
 
 export const SIGNAL_MATCH = {
   id: "signal-match",
-  page: "/products/industrial-optical-transceivers/",
+  page: "/tools/transceiver-selector/",
   mcp: "match_transceivers",
   title: "Which transceiver pair fits your signals?",
   lead: "Enter what goes in at the vehicle. Every pair is checked, with the reason if one does not fit.",

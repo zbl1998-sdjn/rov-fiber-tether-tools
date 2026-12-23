@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FIELD_TOOLS, calculate, calculateLinkBudget, calculateSubseaBuoyancy, pullAlong, pullAt, pullTerms, waterPower, wheelPower } from "../index.mjs";
+import { energyPlan } from "../src/field/battery-energy.mjs";
 import { SENSORS, VEHICLES } from "../src/field/traits.mjs";
 
 const near = (a, b, tolerance = 0.01) => assert.ok(Math.abs(a - b) <= Math.abs(b) * tolerance, `${a} is not close to ${b}`);
@@ -29,13 +30,19 @@ test("cable pull: the closed formula equals many small steps", () => {
 });
 
 test("battery: BlueROV2 light use, Jackal run time, Scout and Hunter distance as published by the makers", () => {
-  const { bluerov2 } = VEHICLES;
-  const hours = 231 / (waterPower(bluerov2) + bluerov2.onboardW);
-  assert.ok(hours > 3.2 && hours <= 4);
-  near(270 / (wheelPower({ massKg: 17, rolling: 0.08, slopePct: 0, speedMs: 1 }) + 40), 4, 0.1);
+  const { bluerov2: v } = VEHICLES;
+  const hours = (band) => 231 / (energyPlan({ ...v, vehicle: "bluerov2", cold: "warm", keepPct: 0,
+    workMin: 0, currentMs: 0, comeBack: "line" }, band).driveW + v.onboardW);
+  near(hours("best"), 231 / (390 / 27 + 50), 1e-12);
+  near(hours("cautious"), 231 / (810 / 27 + 30 + 50), 1e-12);
+  assert.ok(hours("best") > 3.2 && hours("best") <= 4);
+  assert.equal(VEHICLES.jackal.runHours, 4);
+  near(wheelPower({ massKg: 17, rolling: 0.05, slopePct: 0, speedMs: 1 }), 17 * 9.80665 * 0.25, 1e-12);
   const terms = { routeKm: 5, comeBack: "line", workMin: 0, keepPct: 0 };
-  near(calculate("battery-range", { vehicle: "scout", ...terms }).data.maxOneWayKm, 15);
-  near(calculate("battery-range", { vehicle: "hunter", ...terms }).data.maxOneWayKm, 22);
+  near(calculate("battery-range", { vehicle: "scout", ...terms }).data.maxOneWayKmBestCase, 15);
+  near(calculate("battery-range", { vehicle: "scout", ...terms }).data.maxOneWayKm, 7.5);
+  near(calculate("battery-range", { vehicle: "hunter", ...terms }).data.maxOneWayKmBestCase, 22);
+  near(calculate("battery-range", { vehicle: "hunter", ...terms }).data.maxOneWayKm, 11);
 });
 
 test("sensors: network load follows from packet size and packet rate in the manuals", () => {
@@ -47,7 +54,7 @@ test("light budget and cable weight", () => {
   const { margin1550, status } = calculateLinkBudget({ distanceKm: 20, connectors: 3, splices: 2, budgetDb: 18, profile: "otdr" });
   assert.deepEqual([margin1550, status], [13.2, "PASS"]);
   const cable = calculateSubseaBuoyancy({ variant: "0.50", lengthKm: 10 });
-  assert.deepEqual([cable.airKg, cable.wetKg, cable.widthReductionPct], [2.48, 0.446, 93.4]);
+  assert.deepEqual([cable.airKg, cable.wetKg, cable.widthReductionPct], [2.48, 0.4464, 93.4]);
 });
 
 test("the measured reels in data/ add up and are judged as normal", () => {

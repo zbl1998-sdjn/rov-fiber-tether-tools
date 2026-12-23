@@ -1,57 +1,85 @@
 /**
  * Drag a cable behind the vehicle, or let the fiber pay out? The physics sits in cable-pull.mjs.
- * Fiber from a spool on the vehicle: the laid part lies still, so only a current can pull on it.
+ * Fiber from a spool on the vehicle: current and slope can load the stationary part.
  */
 import { CABLES, PULLERS, ROUTES, WATERS } from "./traits.mjs";
+import { bandScale } from "../draw/band-scale.mjs";
 import { pullChart } from "../draw/pull-chart.mjs";
-import { isGiven, newtons, optionsOf, quoteHref, round, thousands } from "./kit.mjs";
-import { laidTerms, pullAt, pullLeft, pullTerms, reachFor } from "./cable-pull.mjs";
-import { U_CABLE, aramidSpool, canisters, drySpools, spoolTable } from "./pick.mjs";
+import { stack } from "../draw/svg.mjs";
+import { asKm, certainty, covers, down, inBands, kmDown, up } from "./bands.mjs";
+import { availableN, isGiven, newtons, optionsOf, quoteHref, round, thousands } from "./kit.mjs";
+import { FRICTION_SPREAD, PULL_SPREAD, laidTerms, pullAt, pullLeft, pullTerms, reachFor } from "./cable-pull.mjs";
+import { U_CABLE, aramidSpool, asked, canisters, drySpools, spoolTable } from "./pick.mjs";
+import { planningLimitN } from "./planning-limit.mjs";
 
 /** Half of the pull stays free for driving and steering. */
 const USABLE_PULL = 0.5;
-/** Cautious share of the breaking load for a fiber that has to stay whole. */
-const FIBER_SHARE = 0.25;
 const USUAL_VEHICLE = { pipe: "crawler", floor: "husky", water: "bluerov2" };
 
 const fitsRoute = (puller, route) => PULLERS[puller].place === "both" || (PULLERS[puller].place === "water") === ROUTES[route].wet;
 
 const spoolsFor = (v, km) => (v.route === "water" ? canisters(km).reverse() : v.walls === "rough" ? [...aramidSpool(km), ...drySpools(km)] : drySpools(km));
 
-/** All numbers of the comparison. */
+const cableOf = (v) => (v.cable === "own" ? { ...CABLES.own, odMm: v.ownOdMm, gPerM: v.ownGPerM } : CABLES[v.cable]);
+
+/** Dragged cable with a cautious, usual or best-case friction and pull. */
+function dragged(v, common, band) {
+  const route = ROUTES[v.route];
+  const { massKg } = PULLERS[v.puller];
+  const waterMs = route.wet ? v.speedMs + v.flowMs : 0;
+  const cable = cableOf(v);
+  const terms = pullTerms({ ...common, friction: v.friction * FRICTION_SPREAD[band], cable, wet: route.wet, speedMs: waterMs });
+  const left = pullLeft({ pullN: v.pullN * PULL_SPREAD[!route.wet || massKg ? "ground" : "water"][band], massKg, climbDeg: v.climbDeg, fullMs: route.wet ? v.fullMs : 0, waterMs });
+  const cableLimit = cable.fiber ? planningLimitN(cable.limitN) : cable.limitN || Infinity;
+  const limit = Math.min(left * USABLE_PULL, cableLimit);
+  return { terms, left, reachKm: limit > 0 ? reachFor(terms, limit) / 1000 : 0 };
+}
+
+/** All numbers of the comparison. The single values are the usual ones; bands holds all three. */
 function compare(v, spool) {
   const route = ROUTES[v.route];
-  const cable = v.cable === "own" ? { ...CABLES.own, odMm: v.ownOdMm, gPerM: v.ownGPerM } : CABLES[v.cable];
+  const cable = cableOf(v);
   const lengthM = v.lengthKm * 1000;
   const common = { friction: v.friction, lengthM, bends: v.bends, angleDeg: v.angleDeg, climbDeg: v.climbDeg, density: WATERS[v.water].density };
-  const waterMs = route.wet ? v.speedMs + v.flowMs : 0;
-  const terms = pullTerms({ ...common, cable, wet: route.wet, speedMs: waterMs });
+  const bands = inBands((band) => dragged(v, common, band));
+  const { terms, left } = bands.usual;
   const pull = pullAt(terms, lengthM);
-  const left = pullLeft({ pullN: v.pullN, massKg: PULLERS[v.puller].massKg, climbDeg: v.climbDeg, fullMs: route.wet ? v.fullMs : 0, waterMs });
-  const fiber = route.wet ? { odMm: Number(spool.od), gPerM: U_CABLE[spool.od].gPerKm / 1000 } : null;
-  const laidBy = fiber ? laidTerms({ ...common, cable: fiber, flowMs: v.flowMs }) : { a: 0, b: 0 };
+  const fiber = route.wet ? { odMm: Number(spool.od), gPerM: U_CABLE[spool.od].gPerKm / 1000, cableDensity: U_CABLE[spool.od].cableDensity } : null;
+  // Friction can hold the laid cable back and amplify tension at bends.
+  // Screen against the largest load of all three friction scenarios.
+  const laidBy = fiber ? Object.values(FRICTION_SPREAD)
+    .map((k) => laidTerms({ ...common, friction: common.friction * k, cable: fiber, flowMs: v.flowMs }))
+    .reduce((x, y) => pullAt(x, lengthM) >= pullAt(y, lengthM) ? x : y) : { a: 0, b: 0 };
   const laid = pullAt(laidBy, lengthM);
   return {
-    terms, laidBy, lengthM,
+    terms, laidBy, lengthM, bands,
+    reach: inBands((band) => bands[band].reachKm),
     cable, pull, left, laid,
-    worst: terms.a * lengthM * Math.exp(terms.b * lengthM),
+    worst: terms.a === 0 ? 0 : terms.a * lengthM * Math.exp(terms.b * lengthM),
     share: left > 0 ? pull / left : Infinity,
-    reachKm: left > 0 ? reachFor(terms, left * USABLE_PULL) / 1000 : 0,
-    fiberBreaksN: fiber ? U_CABLE[spool.od].breaksN : 0,
-    fiberHolds: !fiber || (laid <= U_CABLE[spool.od].breaksN * FIBER_SHARE && (v.flowMs < 0 || laid <= left * USABLE_PULL)),
+    fiberLimitN: fiber ? planningLimitN(U_CABLE[spool.od].drawingN) : 0,
+    fiberHolds: !fiber || (laid < planningLimitN(U_CABLE[spool.od].drawingN) && (laidBy.atEntrance || laid <= bands.cautious.left * USABLE_PULL)),
   };
 }
 
-function verdict(v, { share, left, fiberHolds }) {
+/** Breaking load, or no value at all: nobody has told us what this cable may carry at work. */
+const loadUnknown = (cable) => Boolean(cable.unconfirmedWorkingLoad || !cable.limitN);
+
+function verdict(v, { share, left, fiberHolds, reach, cable }) {
   if (!fitsRoute(v.puller, v.route)) return { tone: "warn", headline: "This vehicle does not fit the route" };
   if (left <= 0) return { tone: "bad", headline: ROUTES[v.route].wet && !PULLERS[v.puller].massKg ? "The current is as strong as the vehicle" : "Too steep for this robot" };
-  if (share <= USABLE_PULL) return { tone: "good", headline: `A dragged cable works for ${v.lengthKm} km` };
+  const sure = certainty(v.lengthKm, reach);
+  if (sure === "sure" && !fiberHolds) return { tone: "warn", headline: "A dragged cable may work. Check the laid fiber load." };
+  if (sure === "sure" && (loadUnknown(cable) || cable.fiber)) return { tone: "warn", headline: "Pull is available. Confirm the cable working load." };
+  if (sure === "sure" && ROUTES[v.route].wet && (PULLERS[v.puller].massKg || !v.fullMs)) return { tone: "warn", headline: "Check available pull under water" };
+  if (sure === "sure") return { tone: "good", headline: `Estimated pull is enough for ${asKm(v.lengthKm)}` };
+  if (sure === "likely") return { tone: "warn", headline: `A dragged cable may work. Count on ${kmDown(reach.cautious)} km` };
   if (!fiberHolds) return { tone: "bad", headline: "Too much current, for a cable and for fiber" };
   if (share <= 1) return { tone: "warn", headline: "The vehicle would struggle with a dragged cable" };
   return { tone: "bad", headline: "A dragged cable would stop the vehicle" };
 }
 
-function warnings(v, { left, laid, fiberHolds, fiberBreaksN }) {
+function warnings(v, { left, laid, fiberHolds, fiberLimitN }) {
   const { place, massKg, name } = PULLERS[v.puller];
   const { wet } = ROUTES[v.route];
   const out = [];
@@ -59,51 +87,66 @@ function warnings(v, { left, laid, fiberHolds, fiberBreaksN }) {
   else if (left <= 0) out.push(massKg ? "It would slip before it pulls anything. Go in from the other end, or let it down on a winch." : "Wait for less water, or start from the other end.");
   if (wet && massKg) out.push("Under water a crawler weighs less and grips less. Enter the pull that you measured there.");
   if (wet && v.flowMs > 0 && !massKg && !v.fullMs) out.push("Enter the full speed of the vehicle: the current takes part of its pull.");
-  if (!fiberHolds) out.push(`The current can pull on the laid fiber with up to ${newtons(laid)}. Our cable breaks above ${fiberBreaksN} N; stay below a quarter of that. Wait for less water, or split the route.`);
+  if (!fiberHolds) out.push(`Estimated load on laid fiber up to ${newtons(laid)}. Check both vehicle thrust and the ${fiberLimitN} N straight-glass planning limit. Reduce flow or split the route.`);
   return out;
 }
 
 function advice(v, sums) {
-  const { share, pull, left, worst, cable, laid, fiberHolds } = sums;
+  const { share, pull, left, worst, cable, laid, fiberHolds, reach } = sums;
+  const works = covers(reach.cautious, v.lengthKm);
   const out = warnings(v, sums);
   if (left <= 0 || !fitsRoute(v.puller, v.route)) return out;
   if (share <= 1 && worst > pull * 1.15) out.push(`Bends late in the route cost the most: up to ${newtons(worst)} if all of them come at the end.`);
-  if (share <= USABLE_PULL && worst / left > USABLE_PULL) out.push("So check where the bends are before you decide for the cable.");
-  if (share <= USABLE_PULL && cable.fiber) out.push("A thin fiber is light enough to drag, but every edge rubs on it. From a spool on the vehicle it lies still.");
-  else if (share <= USABLE_PULL) out.push("If the vehicle needs power from the surface, or you come back to the same place every day, stay with the cable.");
-  else if (fiberHolds) out.push(`Put the spool on the vehicle. The laid fiber lies still${laid > 0 ? ", only the current pulls on it" : ", so bends and distance no longer add pull"}.`, "The vehicle needs its own battery, and a separate line to bring it back.");
-  if (cable.limitN && pull > cable.limitN) out.push(`${newtons(pull)} is more than this cable takes (${cable.limitIs} ${thousands(cable.limitN)} N).`);
+  if (works && worst / left > USABLE_PULL) out.push("So check where the bends are before you decide for the cable.");
+  if (loadUnknown(cable)) out.push("Confirm the allowable working load of the cable and both terminations before pulling.");
+  if (works && cable.fiber) out.push("Check sustained load and abrasion with the cable maker. A vehicle spool leaves the fiber in place.");
+  else if (works) out.push("If the vehicle needs power from the surface, or you come back to the same place every day, stay with the cable.");
+  else if (fiberHolds) out.push(`Put the spool on the vehicle. The laid fiber lies still${laid > 0 ? ", but current and slope can still load it" : ", so bends and distance no longer add pull"}.`, "The vehicle needs its own battery, and a separate line to bring it back.");
+  if (cable.fiber && pull >= planningLimitN(cable.limitN)) out.push("Dragged fiber reaches the straight-glass planning limit. Check the assembly before use.");
+  if (!cable.fiber && cable.limitN && pull > cable.limitN) out.push(`${newtons(pull)} exceeds the listed ${cable.limitIs} of ${thousands(cable.limitN)} N.`);
   return out;
 }
 
-const percent = (share) => (share > 10 ? "more than 10 times" : `${Math.round(share * 100)}%`);
+const demandN = (n) => Number.isFinite(n) ? up(n, 2) : null;
+const kmText = (km) => (Number.isFinite(km) ? `${kmDown(km)} km` : "no limit found");
+const kmData = (km) => (Number.isFinite(km) ? down(km, 2) : null);
+const percent = (share) => (share > 10 ? "more than 10 times" : `${up(share * 100, 0)}%`);
 
 function run(v) {
-  const orderKm = round(v.lengthKm * 1.1, 2);
+  const orderKm = up(v.lengthKm * 1.1, 2);
   const rows = spoolsFor(v, orderKm);
   const [first] = rows;
   const route = ROUTES[v.route];
   const sums = compare(v, first);
-  const { pull, left, laid, share, reachKm, worst } = sums;
+  const { pull, left, laid, share, reach, worst } = sums;
   const massKg = PULLERS[v.puller].massKg ?? 0;
+  const curves = { cable: (m) => pullAt(sums.terms, m), between: [sums.bands.best, sums.bands.cautious].map(({ terms }) => (m) => pullAt(terms, m)), fiber: (m) => pullAt(sums.laidBy, m), leftN: left, half: USABLE_PULL };
+  const friction = inBands((band) => round(v.friction * FRICTION_SPREAD[band], 2));
   return {
     ...verdict(v, sums),
-    picture: pullChart({ cable: (m) => pullAt(sums.terms, m), fiber: (m) => pullAt(sums.laidBy, m), lengthM: sums.lengthM, leftN: left, half: USABLE_PULL }),
+    picture: stack([
+      bandScale({ title: "A dragged cable gets this far", bands: reach, planned: v.lengthKm }),
+      ...(Number.isFinite(pull) && Number.isFinite(laid) && pull < 1e9 && laid < 1e9 ? [pullChart({ ...curves, lengthM: sums.lengthM })] : []),
+    ]),
+    draw: { ...curves, reach },
     kpis: [
       ["Pull at the vehicle, dragged cable", newtons(pull), true],
-      ["Pull that the vehicle has left", newtons(left), left > 0],
+      ["Pull that the vehicle has left", availableN(left), left > 0],
       ["Share that the cable takes", percent(share)],
-      ["Cable reaches about", Number.isFinite(reachKm) ? `${round(reachKm, reachKm < 1 ? 2 : 1)} km` : "no limit found"],
-      [`Pull of the laid fiber${v.flowMs < 0 && route.wet ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N", true],
+      ["Dragged cable reaches, cautious", kmText(reach.cautious), true],
+      ["Usual", kmText(reach.usual), true],
+      ["Best case", kmText(reach.best), true],
+      [`Pull of the laid fiber${sums.laidBy.atEntrance ? ", at the entrance" : ""}`, laid > 0 ? `up to ${newtons(laid)}` : "0 N", true],
     ],
     steps: advice(v, sums),
     table: rows.length ? spoolTable(rows) : null,
-    note: `Planning estimate: bends spread evenly, friction ${v.friction}, half of the pull kept for driving.${massKg ? " Pull of the robot: half of its weight on firm ground, less on a climb." : ""} Spools listed for ${orderKm} km, 10% more than the route.`,
+    note: `Planning estimate: bends spread evenly, friction ${friction.best} to ${friction.cautious}, half of the pull kept for driving.${massKg ? " Pull of the robot: about half of its weight on firm ground, less on a climb." : ""} Spools listed for ${orderKm} km, 10% more than the route.`,
     quote: {
-      label: share <= USABLE_PULL ? "Compare with a fiber spool" : "Get a quote for the spool",
-      href: quoteHref({ series: first?.series ?? "A", sku: first?.sku, length: orderKm, od: first?.od, bulkhead: route.wet ? "yes" : "", items: `${route.wet ? "aramid-tether-spool" : "microfiber-spool"},fiber-transceiver`, use: `${route.name}, ${v.lengthKm} km, ${v.bends} bends`, ref: "tool:route-pull" }),
+      label: covers(reach.cautious, v.lengthKm) ? "Compare with a fiber spool" : "Get a quote for the spool",
+      href: quoteHref({ series: first?.series ?? "A", ...asked(first, orderKm), od: first?.od, items: route.wet ? "aramid-tether-spool" : "microfiber-spool", ref: "tool:route-pull" }),
+      use: [["route", route.name], ["lengthKm", `Route: ${asKm(v.lengthKm)}`], ["bends", `Bends: ${v.bends}`], ["puller", `Vehicle: ${PULLERS[v.puller].name}`]],
     },
-    data: { pullN: round(pull, 1), pullIfBendsComeLastN: round(worst, 1), vehiclePullLeftN: round(left, 1), shareOfVehiclePull: Number.isFinite(share) ? round(share, 2) : null, cableReachKm: Number.isFinite(reachKm) ? round(reachKm, 2) : null, laidFiberPullN: round(laid, 1), sku: first?.sku ?? "" },
+    data: { pullN: demandN(pull), pullIfBendsComeLastN: demandN(worst), vehiclePullLeftN: down(left, 1), shareOfVehiclePull: Number.isFinite(share) ? up(share, 2) : null, cableReachKm: kmData(reach.cautious), cableReachKmUsual: kmData(reach.usual), cableReachKmBestCase: kmData(reach.best), laidFiberPullN: demandN(laid), fiberHolds: sums.fiberHolds, planningLimitN: sums.fiberLimitN, sku: first?.sku ?? "" },
   };
 }
 
@@ -113,11 +156,11 @@ const pullerPresets = Object.fromEntries(Object.entries(PULLERS).map(([id, p]) =
 
 export const ROUTE_PULL = {
   id: "route-pull",
-  page: "/tools/subsea-buoyancy-weight-calculator/",
+  page: "/tools/cable-pull-calculator/",
   mcp: "compare_drag_and_payout",
   title: "Drag a cable, or let the fiber pay out?",
   lead: "Bends multiply the pull of a dragged cable. See how far your vehicle gets with it.",
-  ai: "Use this when a robot, crawler or ROV has to go around bends or far into a pipe, mine or tunnel. Estimates the pull of a dragged cable at the vehicle from length, bends, climb, water and flow, what the vehicle can still pull on that climb or in that current, how far it gets before it is stuck, and compares it with fiber paid out from a spool on the vehicle.",
+  ai: "Use this when a robot, crawler or ROV has to go around bends or far into a pipe, mine or tunnel. Estimates the pull of a dragged cable at the vehicle from length, bends, climb, water and flow, what the vehicle can still pull on that climb or in that current, how far it gets before it is stuck as a cautious, a usual and a best-case distance, and compares it with fiber paid out from a spool on the vehicle.",
   presets: { route: routePresets, puller: pullerPresets },
   complete: (input) => (isGiven(input.pullN) && !isGiven(input.puller) ? { puller: "own" } : {}),
   fields: [

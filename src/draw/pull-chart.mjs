@@ -1,5 +1,5 @@
 /** Pull over distance: the dragged cable climbs with every bend, the fiber from a spool stays at the bottom. */
-import { newtons } from "../field/kit.mjs";
+import { availableN, newtons } from "../field/kit.mjs";
 import { BAD, HAIR, INK_2, INK_3, circle, el, figure, path, rect, soft, svg, text, textWidth } from "./svg.mjs";
 
 const W = 360;
@@ -14,6 +14,12 @@ const FIBER_LINE = "#0369a1";
 const nice = (max, count) => [1, 2, 5].flatMap((k) => [-2, -1, 0, 1, 2, 3, 4].map((e) => k * 10 ** e)).sort((a, b) => a - b).find((s) => max / s <= count);
 const short = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const plain = (words) => words.split(" (")[0];
+
+/** The room between two curves, kept inside the chart. */
+function area([low, high], lengthM, x, y, maxN) {
+  const along = (pullOf) => Array.from({ length: 61 }, (_, i) => (lengthM * i) / 60).map((m) => `${x(m).toFixed(1)} ${y(Math.min(pullOf(m), maxN)).toFixed(1)}`);
+  return `M${along(high).join("L")}L${along(low).reverse().join("L")}Z`;
+}
 
 /** Points of a curve, cut off where it leaves the chart. */
 function curve(pullOf, lengthM, x, y, maxN) {
@@ -37,8 +43,8 @@ const key = (cableN, fiberN) => [["Dragged cable", cableN, CABLE_LINE], ["Fiber 
   return rect(x, 8, 4, 28, { fill: colour }) + figure(x + 11, 20, plain(newtons(n)), { size: 14, weight: 700 }) + text(x + 11 + textWidth(plain(newtons(n)), 14) + 6, 20, newtons(n).split(" (")[1]?.replace(")", "") ?? "", { size: 10.5, fill: INK_2 }) + text(x + 11, 34, name, { size: 11.5, fill: INK_2 });
 }).join("");
 
-/** cable(m), fiber(m): pull in newtons after m meters. leftN: what the vehicle can pull. half: the part we plan with. */
-export function pullChart({ cable, fiber, lengthM, leftN, half }) {
+/** cable(m), fiber(m): pull in newtons after m meters. between: the lowest and the highest cable curve. leftN: what the vehicle can pull. half: the part we plan with. */
+export function pullChart({ cable, between, fiber, lengthM, leftN, half }) {
   const [cableN, fiberN] = [cable(lengthM), fiber(lengthM)];
   // A pull far above the vehicle leaves the chart at the top, otherwise its limit could not be read any more.
   const maxN = Math.max(1, leftN > 0 ? Math.min(Math.max(cableN, leftN), leftN * 2.4) : cableN) * 1.12;
@@ -56,13 +62,14 @@ export function pullChart({ cable, fiber, lengthM, leftN, half }) {
     along.map((km) => path(`M${x(km * 1000)} ${BASE}v5`, { stroke: INK_3 }) + figure(x(km * 1000), BASE + 17, short(km), { size: 10, fill: INK_3, anchor: "middle" })).join(""),
     text(FROM - 6, TOP - 5, "N", { size: 11, fill: INK_3, anchor: "end" }),
     text((FROM + TO) / 2, H - 8, "km from the entrance", { size: 11, fill: INK_3, anchor: "middle" }),
+    between ? path(area(between, lengthM, x, y, maxN), { fill: CABLE_LINE, opacity: 0.16 }) : "",
     path(curve(fiber, lengthM, x, y, maxN), { stroke: FIBER_LINE, "stroke-width": 2.5 }),
     path(curve(cable, lengthM, x, y, maxN), { stroke: CABLE_LINE, "stroke-width": 2.5, "stroke-linejoin": "round" }),
-    leftN > 0 ? limitLine(y(leftN), `Your vehicle pulls ${newtons(leftN)}`) + (y(leftN * half) - y(leftN) > 18 ? limitLine(y(leftN * half), "Half of it: plan up to here", true) : "") : "",
+    leftN > 0 ? limitLine(y(leftN), `Your vehicle pulls ${availableN(leftN)}`) + (y(leftN * half) - y(leftN) > 18 ? limitLine(y(leftN * half), "Half of it: plan up to here", true) : "") : "",
     circle(TO, y(fiberN), 4, { fill: FIBER_LINE, stroke: "#fff", "stroke-width": 1.5 }),
     out ? "" : circle(TO, y(cableN), 4, { fill: CABLE_LINE, stroke: "#fff", "stroke-width": 1.5 }),
   ].join("");
-  return svg(W, H, `Pull after ${short(lengthM / 1000)} km: dragged cable ${newtons(cableN)}, fiber from a spool ${newtons(fiberN)}, vehicle ${newtons(leftN)}`, inner, { role: "img" });
+  return svg(W, H, `Pull after ${short(lengthM / 1000)} km: dragged cable ${newtons(cableN)}, fiber from a spool ${newtons(fiberN)}, vehicle ${availableN(leftN)}`, inner, { role: "img" });
 }
 
 const BOX_H = 26;
