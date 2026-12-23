@@ -50,7 +50,7 @@ export function pickSpool({ km, series = "R", set = "spool", qty = 1 }) {
     weight: row && standardWeight ? kg(row.weightG + SETS[set].addG, row.weightG) : IN_QUOTE,
     size: row ? dims(row) : IN_QUOTE,
     time: time === IN_QUOTE ? time : shell.time ?? time,
-    us: [miles(km), row && standardWeight && pounds(row.weightG + SETS[set].addG), row && `${inches(row.odMm)} × ${inches(row.lengthMm)} in`].filter(Boolean).join(" · "),
+    us: [miles(km), row && standardWeight && pounds(row.weightG + SETS[set].addG), row && [row, row.other].filter(Boolean).map((s) => `${inches(s.odMm)} × ${inches(s.lengthMm)} in`).join(" or ")].filter(Boolean).join(" · "),
     link: { ...(row && { sku: row.sku }), ...(set !== "spool" && optics), ...(set === "camera" && { camera: "OPYR-C-1500IR" }) },
   };
 }
