@@ -3,6 +3,8 @@ FROM busybox:1.37-musl
 
 COPY www /www
 
+LABEL org.opencontainers.image.source="https://github.com/zbl1998-sdjn/rov-fiber-tether-tools"
+LABEL org.opencontainers.image.licenses="MIT"
 LABEL version="1.0.0"
 LABEL permissions='{\
   "ExposedPorts": {"8080/tcp": {}},\
