@@ -90,7 +90,7 @@ Nothing to install: the hosted server `https://www.fiberopticlinks.com/api/mcp` 
 
 ## Sizes for your CAD model
 
-[`cad/`](cad/) holds plain boxes as STEP files (millimeters): our black spools from 1 to 60 km, two underwater canisters and four transceivers. The name states the outer size, and a spool includes its outlet. Use them to see whether the part goes into your vehicle. They show no screw holes. All sizes with weights are on the [spool page](https://www.fiberopticlinks.com/products/glue-free-fiber-payout-spool/).
+[`cad/`](cad/) holds plain boxes as STEP files (millimeters): our black spools from 1 to 60 km, two underwater canisters and four transceivers. The name states the outer size, and a spool includes its outlet. Use them to see whether the part goes into your vehicle. They show no screw holes. All sizes with weights are on the [spool page](https://www.fiberopticlinks.com/products/disposable-fiber-optic-spools/).
 
 ## Formulas
 
@@ -146,7 +146,7 @@ node --test
 
 ## Related
 
-- [Link budget calculator](https://www.fiberopticlinks.com/tools/optical-link-budget-calculator/) and [tether weight calculator](https://www.fiberopticlinks.com/tools/subsea-buoyancy-weight-calculator/) on our website
+- [Link budget calculator](https://www.fiberopticlinks.com/tools/optical-link-budget-calculator/) and [tether weight calculator](https://www.fiberopticlinks.com/tools/rov-tether-drag-calculator/) on our website
 - [Measured fiber loss and data sheets](https://www.fiberopticlinks.com/engineering/otdr-field-verification/)
 
 For civilian work only. MIT license, see [LICENSE](LICENSE).
