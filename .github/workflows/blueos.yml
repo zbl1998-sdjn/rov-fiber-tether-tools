@@ -63,3 +63,14 @@ jobs:
         run: |
           echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "$HUB_USER" --password-stdin
           docker buildx build --push --platform "$PLATFORMS" --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" blueos
+
+  # What a user does without the store: give BlueOS the address of the published image.
+  install:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/blueos-') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the published image from inside BlueOS
+        run: bash blueos/test-in-blueos.sh "ghcr.io/zbl1998-sdjn/blueos-tether-planner:$(jq -r .version blueos/www/register_service)" install
