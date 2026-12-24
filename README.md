@@ -49,6 +49,10 @@ curl "https://www.fiberopticlinks.com/api/calc/cable-pull?route=pipe&walls=smoot
 
 `https://www.fiberopticlinks.com/api/calc` lists all calculators with an example. Parameters: [OpenAPI file](https://www.fiberopticlinks.com/.well-known/openapi.json), overview: [tools page](https://www.fiberopticlinks.com/tools/#api).
 
+## Use it on a vehicle with BlueOS
+
+[Tether Planner](blueos/README.md) puts battery range, tether pull, link faults and loss readings into the menu of [BlueOS](https://blueos.cloud/docs/), for use beside the water without internet.
+
 ## Use it from an AI assistant
 
 `mcp.mjs` is an MCP server (Model Context Protocol). Claude, Cursor, VS Code and other assistants can then run the calculators themselves. It works offline, reads no files and needs no key. Get a copy:

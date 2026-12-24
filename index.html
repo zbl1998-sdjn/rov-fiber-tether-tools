@@ -23,6 +23,7 @@
   [hidden]{display:none!important}
   select,input{width:100%;min-height:42px;padding:.45rem .7rem;border:1px solid #9aa7b2;border-radius:6px;font:inherit;font-weight:400;background:#fff;color:inherit}
   .ft-grid small{color:var(--mut);font-weight:400}.ft-grid small[data-bad]{color:#b91c1c}
+  .in-unit{display:flex;align-items:center;gap:.45rem}.in-unit i{font-style:normal;font-weight:400;color:var(--mut);white-space:nowrap}
   details{margin-block-start:1rem}summary{cursor:pointer;font-weight:600;margin-block-end:.7rem}
   aside{padding:1.1rem;background:var(--soft);border-top:3px solid var(--amber);border-radius:6px}
   aside[data-tone=good]{border-color:#15803d}aside[data-tone=bad]{border-color:#b91c1c}
@@ -2952,11 +2953,43 @@ function mountField(root, tool, { scene, put, hands, picture, painted, adapt = (
 }
 return { mountField };
 })();
+const m31 = (() => {
+/** What both pages share: the copy button and the links inside the page. */
+const { resultText } = m29;
+
+/** Without https, as on a vehicle, a browser has no clipboard. Then the old way through a text box is used. */
+function copyText(text) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const box = document.createElement("textarea");
+  box.value = text;
+  document.body.append(box);
+  box.select();
+  const done = document.execCommand("copy");
+  box.remove();
+  return done ? Promise.resolve() : Promise.reject(new Error("copy blocked"));
+}
+
+function copyResult(button, tool, result) {
+  return copyText(resultText(tool, result)).then(
+    () => { button.textContent = "Copied"; },
+    () => { button.textContent = "Your browser blocks copying"; },
+  );
+}
+
+/** The base address points to our website, so links inside the page need a hand. */
+function jumpLinks() {
+  document.querySelectorAll("[data-jump]").forEach((link) => link.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById(link.dataset.jump).scrollIntoView({ behavior: "smooth" });
+  }));
+}
+return { copyResult, jumpLinks };
+})();
 const m0 = (() => {
 /** Starts the calculators in index.html. */
 const { fieldTool } = m1;
 const { mountField } = m28;
-const { resultText } = m29;
+const { copyResult, jumpLinks } = m31;
 
 document.querySelectorAll("[data-field-tool]").forEach((root) => {
   const tool = fieldTool(root.dataset.fieldTool);
@@ -2965,20 +2998,11 @@ document.querySelectorAll("[data-field-tool]").forEach((root) => {
     const quote = e.target.closest("[data-field-quote]");
     if (quote) quote.setAttribute("href", quote.getAttribute("href").replace("ref=tool%3A", "ref=github%3A"));
     const copy = e.target.closest("[data-field-copy]");
-    if (copy) {
-      navigator.clipboard.writeText(resultText(tool, field.last())).then(
-        () => { copy.textContent = "Copied"; },
-        () => { copy.textContent = "Your browser blocks copying"; },
-      );
-    }
+    if (copy) copyResult(copy, tool, field.last());
   });
 });
 
-// the base address points to our website, so links inside this page need a hand
-document.querySelectorAll("[data-jump]").forEach((link) => link.addEventListener("click", (e) => {
-  e.preventDefault();
-  document.getElementById(link.dataset.jump).scrollIntoView({ behavior: "smooth" });
-}));
+jumpLinks();
 return {  };
 })();
 </script>

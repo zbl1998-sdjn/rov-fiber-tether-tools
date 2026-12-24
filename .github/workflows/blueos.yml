@@ -1,0 +1,58 @@
+name: BlueOS extension
+
+# Every change is built and tried. A tag such as blueos-1.0.0 also publishes the image.
+on:
+  push:
+    branches: [main]
+    tags: ["blueos-*"]
+    paths: ["blueos/**", "src/**", ".github/workflows/blueos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IMAGE: optyron/blueos-tether-planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        run: docker buildx build --load --tag "$IMAGE:test" blueos
+
+      - name: Try the image alone
+        run: |
+          docker run -d --name alone --read-only --cap-drop ALL -p 8099:8080 "$IMAGE:test"
+          sleep 1
+          curl -fsS http://localhost:8099/register_service | jq -e '.name == "Tether Planner" and .works_in_relative_paths'
+          curl -fsS http://localhost:8099/ | grep -q '<title>Tether Planner</title>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8099/docs)" = 404
+          for label in permissions authors company links tags; do
+            docker inspect "$IMAGE:test" | jq -e --arg l "$label" '.[0].Config.Labels[$l] | fromjson' > /dev/null
+          done
+          docker rm -f alone
+
+      - name: Try it in BlueOS
+        run: bash blueos/test-in-blueos.sh "$IMAGE:test"
+
+      - name: Version of the tag equals the version in the image
+        if: startsWith(github.ref, 'refs/tags/blueos-')
+        run: |
+          version="${GITHUB_REF_NAME#blueos-}"
+          test "$(docker inspect "$IMAGE:test" | jq -r '.[0].Config.Labels.version')" = "$version"
+          test "$(jq -r .version blueos/www/register_service)" = "$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/blueos-')
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Publish for the processors BlueOS runs on
+        if: startsWith(github.ref, 'refs/tags/blueos-')
+        run: docker buildx build --push --platform linux/arm/v7,linux/arm64,linux/amd64 --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" blueos

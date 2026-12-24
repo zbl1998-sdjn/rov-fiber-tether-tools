@@ -1,0 +1,10 @@
+{
+  "name": "Tether Planner",
+  "description": "Battery range, tether pull, fiber link faults and loss readings. Works without internet.",
+  "icon": "mdi-calculator",
+  "company": "OPTYRON",
+  "version": "1.0.0",
+  "webpage": "https://github.com/zbl1998-sdjn/rov-fiber-tether-tools/tree/main/blueos",
+  "api": "https://www.fiberopticlinks.com/tools/#api",
+  "works_in_relative_paths": true
+}

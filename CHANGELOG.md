@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `blueos/`: Tether Planner, an extension for vehicles with BlueOS. Four calculators on one page that works without internet.
+- The copy button also works on pages without https.
 - The browser page links each calculator to its full page with a drawing.
 - README: the same calculations over the web, without a key.
 
