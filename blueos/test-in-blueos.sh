@@ -26,6 +26,12 @@ done
 echo "$found" | jq '{title, port, path, metadata}'
 
 name=$(echo "$found" | jq -r .metadata.sanitized_name)
-page=$(curl -fsSL -m 20 "http://localhost/extensionv2/$name/")
-grep -q "<title>Tether Planner</title>" <<<"$page" || { echo "BlueOS lists the page but does not open it"; exit 1; }
+# BlueOS writes the address of a new extension into its web server a moment after it found the page.
+for _ in $(seq 30); do
+  page=$(curl -fsSL -m 20 "http://localhost/extensionv2/$name/" 2>/dev/null || true)
+  grep -q "<title>Tether Planner</title>" <<<"$page" && break
+  page=
+  sleep 3
+done
+[ -n "$page" ] || { echo "BlueOS lists the page but does not open it"; docker exec blueos-core ls /home/pi/tools/nginx/extensions; docker logs --tail 60 blueos-core; exit 1; }
 echo "BlueOS opens the page at /extensionv2/$name/"
