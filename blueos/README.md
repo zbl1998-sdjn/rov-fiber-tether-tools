@@ -13,6 +13,27 @@ Four calculators for an ROV on a tether. They run on the vehicle, so they work b
 
 The forms open with the values of a BlueROV2. Every value can be changed for another vehicle or cable.
 
+## Install
+
+On the Extensions page of BlueOS, open "Installed" and choose the plus sign. Fill in the form:
+
+| Field | Value |
+| --- | --- |
+| Extension Identifier | `optyron.tether-planner` |
+| Extension Name | `Tether Planner` |
+| Docker image | `ghcr.io/zbl1998-sdjn/blueos-tether-planner` |
+| Docker tag | `1.0.0` |
+
+Settings:
+
+```json
+{"ExposedPorts": {"8080/tcp": {}}, "HostConfig": {"PortBindings": {"8080/tcp": [{"HostPort": ""}]}}}
+```
+
+The vehicle needs internet for the download. After that, "Tether Planner" is in the menu and works offline.
+
+Checked on December 24, 2026: BlueOS 1.4.7 on a PC installs the image with these values and opens the page. It has not been tried on a vehicle yet. Reports are welcome in the [issues](https://github.com/zbl1998-sdjn/rov-fiber-tether-tools/issues).
+
 ## What it does on the vehicle
 
 It serves one static page of about 210 kB from a 2 MB image. It does not read the autopilot, needs no privileges, stores nothing and sends nothing. The only links to the web are the data sheets, the source and our website.
