@@ -22,6 +22,12 @@ const spoolsFor = (v, km) => (v.route === "water" ? canisters(km).reverse() : v.
 
 const cableOf = (v) => (v.cable === "own" ? { ...CABLES.own, odMm: v.ownOdMm, gPerM: v.ownGPerM } : CABLES[v.cable]);
 
+/** Pull that a ground robot has left on the way back, when the way in goes down. Infinity: nothing to climb on the way back. */
+const leftOnReturn = ({ puller, pullN, climbDeg }) => {
+  const { massKg } = PULLERS[puller];
+  return massKg && climbDeg < 0 ? pullLeft({ pullN, massKg, climbDeg: -climbDeg }) : Infinity;
+};
+
 /** Dragged cable with a cautious, usual or best-case friction and pull. */
 function dragged(v, common, band) {
   const route = ROUTES[v.route];
@@ -68,6 +74,7 @@ const loadUnknown = (cable) => Boolean(cable.unconfirmedWorkingLoad || !cable.li
 function verdict(v, { share, left, fiberHolds, reach, cable }) {
   if (!fitsRoute(v.puller, v.route)) return { tone: "warn", headline: "This vehicle does not fit the route" };
   if (left <= 0) return { tone: "bad", headline: ROUTES[v.route].wet && !PULLERS[v.puller].massKg ? "The current is as strong as the vehicle" : "Too steep for this robot" };
+  if (leftOnReturn(v) <= 0) return { tone: "bad", headline: "It gets down, but not back up by itself" };
   const sure = certainty(v.lengthKm, reach);
   if (sure === "sure" && !fiberHolds) return { tone: "warn", headline: "A dragged cable may work. Check the laid fiber load." };
   if (sure === "sure" && (loadUnknown(cable) || cable.fiber)) return { tone: "warn", headline: "Pull is available. Confirm the cable working load." };
@@ -85,6 +92,9 @@ function warnings(v, { left, laid, fiberHolds, fiberLimitN }) {
   const out = [];
   if (!fitsRoute(v.puller, v.route)) out.push(place === "water" ? `${name.split(",")[0]} drives only in water. Choose a ground robot or a crawler.` : `${name.split(",")[0]} is made for dry ground. Choose an ROV or a crawler that may go under water.`);
   else if (left <= 0) out.push(massKg ? "It would slip before it pulls anything. Go in from the other end, or let it down on a winch." : "Wait for less water, or start from the other end.");
+  const back = leftOnReturn(v);
+  if (back <= 0) out.push("On the way back this slope is steeper than the robot can climb. Plan a rope and a winch, or enter from below.");
+  else if (back < v.pullN / 2) out.push(`Going down is the easy way. On the climb back the robot has ${newtons(back)} left of ${newtons(v.pullN)}.`);
   if (wet && massKg) out.push("Under water a crawler weighs less and grips less. Enter the pull that you measured there.");
   if (wet && v.flowMs > 0 && !massKg && !v.fullMs) out.push("Enter the full speed of the vehicle: the current takes part of its pull.");
   if (!fiberHolds) out.push(`Estimated load on laid fiber up to ${newtons(laid)}. Check both vehicle thrust and the ${fiberLimitN} N straight-glass planning limit. Reduce flow or split the route.`);

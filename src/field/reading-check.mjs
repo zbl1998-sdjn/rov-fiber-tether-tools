@@ -20,6 +20,8 @@ const TESTER_DB = 0.2;
  */
 const BEND_GAP_DB = 0.5;
 const allowedGap = (fiber, km) => BEND_GAP_DB + Math.max(0, (fiber.limit1550 - fiber.typical1550 - (fiber.limit1310 - fiber.typical1310)) * km);
+/** Glass itself loses less at 1550 nm than at 1310 nm. So the two readings can be compared even when only the limits of a fiber are known. */
+const allowedLead = (fiber, km) => BEND_GAP_DB + Math.max(0, (fiber.limit1550 - fiber.limit1310) * km);
 
 function limitsOf(v) {
   const fiber = FIBERS[v.fiber];
@@ -67,8 +69,10 @@ function judge(v, rows, fiber) {
   if (rows.some((r) => r.loss > r.high + 15)) return "nolight";
   if (rows.some((r) => r.loss < 0) || worst <= 0 && rows.some((r) => r.loss < r.low)) return "low";
   const [at1310, at1550] = WAVES.map((nm) => rows.find((r) => r.nm === nm));
-  const bent = !fiber.unknownTypical && at1310 && at1550 && at1550.loss - at1550.typical - (at1310.loss - at1310.typical) > allowedGap(fiber, v.lengthKm);
-  if (worst <= 0) return bent ? "watch" : "good";
+  const bent = at1310 && at1550 && (fiber.unknownTypical
+    ? at1550.loss - at1310.loss > allowedLead(fiber, v.lengthKm)
+    : at1550.loss - at1550.typical - (at1310.loss - at1310.typical) > allowedGap(fiber, v.lengthKm));
+  if (worst <= 0) return bent && !fiber.unknownTypical ? "watch" : "good";
   if (bent) return "bend";
   return worst <= DIRTY_UP_TO_DB ? "dirty" : "bad";
 }
