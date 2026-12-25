@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Cable pull: warns when a robot can go down a slope but not back up.
-- Reading check: names a bend in cables of any maker, not only ours.
+- Reading check: names a bend in cables of any maker, not only ours. It also warns when both readings are within the limit but 1550 nm reads higher than 1310 nm.
 - `blueos/`: Tether Planner, an extension for vehicles with BlueOS. Four calculators on one page that works without internet.
 - The copy button also works on pages without https.
 - The browser page links each calculator to its full page with a drawing.

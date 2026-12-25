@@ -2708,7 +2708,7 @@ function judge(v, rows, fiber) {
   const bent = at1310 && at1550 && (fiber.unknownTypical
     ? at1550.loss - at1310.loss > allowedLead(fiber, v.lengthKm)
     : at1550.loss - at1550.typical - (at1310.loss - at1310.typical) > allowedGap(fiber, v.lengthKm));
-  if (worst <= 0) return bent && !fiber.unknownTypical ? "watch" : "good";
+  if (worst <= 0) return bent ? "watch" : "good";
   if (bent) return "bend";
   return worst <= DIRTY_UP_TO_DB ? "dirty" : "bad";
 }
