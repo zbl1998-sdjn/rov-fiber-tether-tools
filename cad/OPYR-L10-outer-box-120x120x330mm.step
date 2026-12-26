@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('Outer box for a fit check, not detailed CAD, 120x120x330 mm','Outer clearance envelope for a payload bay fit check'),'2;1');
-FILE_NAME('OPYR-L10-outer-box-120x120x330mm.step','2026-12-21T00:00:00',('OPTYRON Engineering'),('Jinan Shenyu International Trade Co., Ltd.'),'OPTYRON STEP Generator','OPTYRON','Civilian Use Only');
+FILE_NAME('OPYR-L10-outer-box-120x120x330mm.step','2026-12-21T00:00:00',('OPTYRON Engineering'),('OPTYRON'),'OPTYRON STEP Generator','OPTYRON','Civilian Use Only');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
