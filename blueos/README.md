@@ -44,7 +44,7 @@ It serves one static page of about 210 kB from a 2 MB image. It does not read th
 - The tether calculator is for flooded tunnels, pipes and penstocks. In open water the shape of the cable in the current matters more than bends.
 - Friction and current are typical values until you enter your own.
 
-For civilian use.
+We check the export rules before we quote.
 
 ## Source
 

@@ -52,7 +52,7 @@ const METHODS = {
       protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
       capabilities: { tools: {} },
       serverInfo: INFO,
-      instructions: "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether. The results are estimates. Tell the person which values were assumed. For civilian work only.",
+      instructions: "Planning calculators for ROVs, pipe crawlers and ground robots on a fiber tether. The results are estimates. Tell the person which values were assumed.",
     },
   }),
   ping: () => ({ result: {} }),

@@ -169,7 +169,8 @@ export const CAMERAS = {
  * https://docs.bluerobotics.com/ping-protocol/pingmessage-ping360/
  * https://github.com/Livox-SDK/livox_wiki_en/blob/master/source/tutorials/new_product/mid360/livox_eth_protocol_mid360.md
  * VLP-16: 1,248 bytes × 753.6 packets/s (manual, chapter 8). Mid-360: 200,000 points/s, 96 points of 14 bytes per packet
- * plus headers. OS1: firmware 4.0 single returns, 2048 × 10 mode. Ping360: 400 steps of at most 1,200 bytes in 3.42 s.
+ * plus headers. gigabitPort: the maker asks for a 1,000 Mbit/s link and says the sensor stops sending without one,
+ * https://docs.ouster.com/sensor-docs/firmware/troubleshooting (read 2026-12-26). OS1: firmware 4.0 single returns, 2048 × 10 mode. Ping360: 400 steps of at most 1,200 bytes in 3.42 s.
  */
 export const SENSORS = {
   none: { name: "None", mbps: 0 },
@@ -177,9 +178,9 @@ export const SENSORS = {
   multibeam: { name: "Multibeam sonar, capped at 20 Mbit/s in its software", mbps: 20 },
   mid360: { name: "LiDAR, Livox Mid-360", mbps: 24, source: "https://www.livoxtech.com/mid-360/specs" },
   vlp16: { name: "LiDAR, Velodyne VLP-16", mbps: 8, source: "https://data.ouster.io/downloads/velodyne/user-manual/vlp-16-user-manual-revf.pdf" },
-  os132: { name: "LiDAR, Ouster OS1-32, low data rate, 2048 × 10", mbps: 25, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
-  os164: { name: "LiDAR, Ouster OS1-64, low data rate, 2048 × 10", mbps: 46, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
-  os164full: { name: "LiDAR, Ouster OS1-64, single return, 2048 × 10", mbps: 130, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
+  os132: { name: "LiDAR, Ouster OS1-32, low data rate, 2048 × 10", mbps: 25, gigabitPort: true, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
+  os164: { name: "LiDAR, Ouster OS1-64, low data rate, 2048 × 10", mbps: 46, gigabitPort: true, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
+  os164full: { name: "LiDAR, Ouster OS1-64, single return, 2048 × 10", mbps: 130, gigabitPort: true, source: "https://docs.ouster.com/sensor-docs/firmware/lidar-data" },
   own: { name: "Another device, I know its rate", mbps: 10 },
 };
 

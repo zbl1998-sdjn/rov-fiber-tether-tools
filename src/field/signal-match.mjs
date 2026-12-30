@@ -77,6 +77,7 @@ function extras(v, mbps) {
   if (v.ipCams && !v.camMbps) out.push("Enter a positive bit rate for each camera.");
   if (!listed(v).length) out.push("Choose the signals to check.");
   if (mbps > USABLE_MBPS) out.push(`${mbps} Mbit/s exceeds the 70 Mbit/s planning limit. Lower the bit rate of the cameras, or use your own gigabit BiDi converters (single-mode, 1310/1550 nm) with our fiber.`);
+  if (SENSORS[v.sensor]?.gigabitPort) out.push(`This LiDAR needs a 1,000 Mbit/s port, and our boards have a ${LINE_MBPS} Mbit/s port. Put a gigabit switch or the computer on the vehicle in between, and test with every signal running before the first job.`);
   if (TO_NETWORK[v.video]) out.push(`${VIDEO[v.video]} is not standard. Turn it into network video with ${TO_NETWORK[v.video]} on the vehicle; ${ENCODED_MBPS} Mbit/s are counted for it.${v.video === "usb" ? "" : ` Or use your own ${VIDEO[v.video]} converter with our fiber.`}`);
   if (v.video === "ahd") out.push("AHD is not the same as analog CVBS. Tell us the camera model, and we confirm the input first.");
   if (linesOf(v).includes("can")) out.push("CAN is not standard. Put a CAN-to-Ethernet gateway at both ends, or ask us for a board made to order.");

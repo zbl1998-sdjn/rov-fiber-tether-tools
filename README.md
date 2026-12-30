@@ -149,4 +149,4 @@ node --test
 - [Link budget calculator](https://www.fiberopticlinks.com/tools/optical-link-budget-calculator/) and [tether weight calculator](https://www.fiberopticlinks.com/tools/rov-tether-drag-calculator/) on our website
 - [Measured fiber loss and data sheets](https://www.fiberopticlinks.com/engineering/otdr-field-verification/)
 
-For civilian work only. MIT license, see [LICENSE](LICENSE).
+MIT license, see [LICENSE](LICENSE).

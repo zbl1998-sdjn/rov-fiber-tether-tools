@@ -12,7 +12,7 @@ LABEL permissions='{\
 }'
 LABEL authors='[{"name": "OPTYRON", "email": "sales@fiberopticlinks.com"}]'
 LABEL company='{\
-  "about": "Supplier of fiber optic spools and transceivers for inspection robots. For civilian use.",\
+  "about": "Supplier of fiber optic spools and transceivers for inspection robots.",\
   "name": "OPTYRON",\
   "email": "sales@fiberopticlinks.com"\
 }'
