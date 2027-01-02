@@ -20,7 +20,7 @@ export const CAUSES = [
   {
     id: "too-much-light", points: 90, when: { link: NO_LINK, when: ["shortcord"], cord: SPOOL_POSSIBLE }, more: { points: 10, when: { cord: ["works"] } },
     cause: "Too much light on a short cord",
-    test: "Put an optical attenuator in front of the receiver, or test through the real spool.",
+    test: "Put an optical attenuator in front of the receiver, or test through the real spool if it is long: 1 or 2 km take away less than 1 dB.",
     fix: ["Size the attenuator from maximum launch power, minimum path loss and receiver limits."],
   },
   {

@@ -186,7 +186,7 @@ export const SENSORS = {
 
 /** Transceiver pairs. ethernet: "yes" | "option" | "no". serial: what the data channel carries, serialOption: only to order. */
 export const PAIRS = {
-  standard: { name: "Standard pair", topside: "OPYR-T-B", vehicle: "OPYR-T-A", boardG: 35, board: "70 × 50 × 16 mm", ethernet: "yes", analog: 1, serial: ["sbus", "ttl"], rangeKm: 40, budgetDb: 18, together: "ask", trait: "100M Ethernet, one analog camera, one data channel" },
+  standard: { name: "Standard pair", topside: "OPYR-T-B", vehicle: "OPYR-T-A", boardG: 35, board: "Size in your quote", ethernet: "yes", analog: 1, serial: ["sbus", "ttl"], rangeKm: 40, budgetDb: 18, together: "ask", trait: "100M Ethernet, one analog camera, one data channel" },
   mini: { name: "Smallest pair", topside: "OPYR-T-MINIB", vehicle: "OPYR-T-MINIA", boardG: 15, board: "50 × 29 × 15 mm", ethernet: "option", analog: 1, serial: ["sbus"], serialOption: ["ttl"], rangeKm: 40, budgetDb: 18, together: "ask", trait: "15 g board for robots with a tight weight limit" },
   analog: { name: "Analog pair", topside: "OPYR-T-GU-AN", vehicle: "OPYR-T-BD-AN", boardG: null, board: "Size in your quote", ethernet: "no", analog: 1, serial: ["sbus", "ttl"], rangeKm: 40, budgetDb: 18, together: "yes", trait: "One analog camera and remote control, no network" },
   hull: { name: "Board made for your hull", topside: "OPYR-T-B", vehicle: "OPYR-T-UUV", boardG: null, board: "Your shape", ethernet: "yes", analog: 1, serial: ["sbus", "ttl", "rs485", "rs232"], rangeKm: 40, budgetDb: 18, together: "ask", custom: true, trait: "Your size, plugs and pinout, with RS485 or RS232" },

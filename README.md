@@ -90,7 +90,7 @@ Nothing to install: the hosted server `https://www.fiberopticlinks.com/api/mcp` 
 
 ## Sizes for your CAD model
 
-[`cad/`](cad/) holds plain boxes as STEP files (millimeters): our black spools from 1 to 60 km, two underwater canisters and four transceivers. The name states the outer size, and a spool includes its outlet. Use them to see whether the part goes into your vehicle. They show no screw holes. All sizes with weights are on the [spool page](https://www.fiberopticlinks.com/products/disposable-fiber-optic-spools/).
+[`cad/`](cad/) holds plain boxes as STEP files (millimeters): our black spools from 1 to 60 km, two underwater canisters and three transceivers. The name states the outer size, and a spool includes its outlet. Use them to see whether the part goes into your vehicle. They show no screw holes. All sizes with weights are on the [spool page](https://www.fiberopticlinks.com/products/disposable-fiber-optic-spools/).
 
 ## Formulas
 
